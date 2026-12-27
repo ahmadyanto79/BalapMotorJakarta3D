@@ -1,0 +1,2689 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Balap Motor Jakarta 3D Ultra Pro v3: TB Simatupang - Menteng Atas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070b14; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #fff; }
+    #gameCanvas { display: block; width: 100%; height: 100%; }
+    #fxOverlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 6;
+      background: radial-gradient(circle at center, transparent 56%, rgba(56, 189, 248, 0.25) 100%);
+      opacity: 0; transition: opacity 0.2s ease;
+    }
+
+    #hud {
+      position: fixed; top: 0; left: 0; width: 100%; padding: 10px 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
+    }
+    .hud-box {
+      background: rgba(8, 13, 24, 0.76); border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(8px); border-radius: 14px; padding: 8px 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    }
+    .route-title { font-size: 10px; letter-spacing: 1.2px; color: #38bdf8; font-weight: 800; text-transform: uppercase; }
+    .zone-name { font-size: 15px; font-weight: 800; color: #f8fafc; margin-top: 2px; }
+    .progress-wrap { width: 235px; height: 8px; background: rgba(255,255,255,0.14); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+    #progressBar { width: 0%; height: 100%; background: linear-gradient(90deg, #22c55e, #eab308, #ef4444); }
+    .dist-row { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-top: 4px; font-weight: 600; }
+
+    .speed-box { text-align: right; min-width: 178px; }
+    .speed-top { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; }
+    #gearBadge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      background: #ef4444; color: #fff; font-size: 12px; font-weight: 900;
+    }
+    #speedVal { font-size: 32px; font-weight: 900; color: #facc15; line-height: 1; font-variant-numeric: tabular-nums; }
+    .speed-unit { font-size: 10px; color: #94a3b8; font-weight: 800; }
+    .rpm-wrap { width: 150px; height: 6px; background: rgba(255,255,255,0.14); border-radius: 99px; margin-top: 5px; margin-left: auto; overflow: hidden; }
+    #rpmBar { width: 10%; height: 100%; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); }
+    .nitro-wrap { width: 150px; height: 6px; background: rgba(255,255,255,0.14); border-radius: 99px; margin-top: 4px; margin-left: auto; overflow: hidden; }
+    #nitroBar { width: 100%; height: 100%; background: linear-gradient(90deg, #06b6d4, #3b82f6); }
+    .stats-mini { font-size: 11px; color: #e2e8f0; margin-top: 5px; font-weight: 600; }
+
+    #topTools {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; z-index: 15; flex-wrap: wrap; justify-content: center;
+    }
+    .tool-btn {
+      background: rgba(15, 23, 42, 0.82); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 10px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .tool-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    #midBanner {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      padding: 6px 18px; border-radius: 99px; font-weight: 800; font-size: 13px;
+      background: rgba(16, 185, 129, 0.92); color: #fff; opacity: 0;
+      transition: opacity 0.25s ease; pointer-events: none; z-index: 12;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.45); white-space: nowrap;
+    }
+
+    #controls {
+      position: fixed; bottom: 26px; left: 0; width: 100%; padding: 0 22px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; z-index: 15;
+    }
+    .ctrl-group { display: flex; gap: 12px; pointer-events: auto; align-items: flex-end; }
+    .ctrl-btn {
+      width: 78px; height: 78px; border-radius: 20px;
+      background: rgba(15, 23, 42, 0.7); border: 2px solid rgba(255,255,255,0.3);
+      color: #fff; font-size: 26px; font-weight: 900;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      backdrop-filter: blur(5px); box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+    .ctrl-btn span { font-size: 10px; font-weight: 800; letter-spacing: 0.5px; margin-top: 2px; opacity: 0.92; }
+    .ctrl-btn:active, .ctrl-btn.pressed { transform: scale(0.93); background: rgba(56, 189, 248, 0.55); border-color: #38bdf8; }
+    .btn-gas { background: rgba(22, 163, 74, 0.78); border-color: #4ade80; height: 90px; }
+    .btn-brake { background: rgba(220, 38, 38, 0.78); border-color: #f87171; }
+    .btn-nitro { background: rgba(37, 99, 235, 0.82); border-color: #60a5fa; width: 68px; height: 68px; font-size: 18px; }
+    .btn-horn { background: rgba(234, 179, 8, 0.84); border-color: #fde047; width: 62px; height: 62px; font-size: 18px; color: #111; }
+
+    .overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, rgba(15,23,42,0.68), rgba(5,8,16,0.92));
+      display: flex; justify-content: center; align-items: center; z-index: 30;
+    }
+    .card {
+      width: min(94%, 565px); background: rgba(12, 19, 34, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 22px; padding: 20px 24px;
+      text-align: center; box-shadow: 0 20px 55px rgba(0,0,0,0.75);
+      backdrop-filter: blur(10px);
+    }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 10px;
+      font-weight: 800; background: #ef4444; color: #fff; letter-spacing: 1px; margin-bottom: 8px;
+    }
+    .card h1 { font-size: 22px; font-weight: 900; color: #f8fafc; margin-bottom: 5px; }
+    .card p { font-size: 12.2px; color: #cbd5e1; line-height: 1.45; margin-bottom: 12px; }
+
+    .bike-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .bike-opt {
+      background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.16);
+      border-radius: 14px; padding: 10px 12px; cursor: pointer; text-align: left;
+      transition: all 0.18s ease;
+    }
+    .bike-opt.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
+    .bike-name { font-size: 14px; font-weight: 900; color: #f8fafc; }
+    .bike-desc { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .route-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-bottom: 14px; }
+    .route-pill {
+      font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 8px;
+      background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.32); color: #7dd3fc;
+    }
+    .primary-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 14px;
+      background: linear-gradient(90deg, #ef4444, #f97316); color: #fff;
+      font-size: 16px; font-weight: 900; letter-spacing: 0.8px; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(239,68,68,0.45);
+    }
+    .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 18px; }
+    .res-item { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 10px 6px; }
+    .res-lbl { font-size: 10.5px; color: #94a3b8; }
+    .res-val { font-size: 18px; font-weight: 900; color: #facc15; margin-top: 3px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="fxOverlay"></div>
+
+  <div id="hud">
+    <div class="hud-box">
+      <div class="route-title">JAKARTA ULTRA PRO v3 • NEON &amp; SUN GLARE</div>
+      <div class="zone-name" id="zoneName">JL. TB SIMATUPANG (START)</div>
+      <div class="progress-wrap"><div id="progressBar"></div></div>
+      <div class="dist-row">
+        <span id="distLabel">0 m / 6000 m</span>
+        <span id="weatherLabel">☀️ Siang Cerah</span>
+      </div>
+    </div>
+
+    <div class="hud-box speed-box">
+      <div class="speed-top">
+        <span id="gearBadge">G1</span>
+        <span id="speedVal">0</span>
+        <span class="speed-unit">KM/J</span>
+      </div>
+      <div class="rpm-wrap"><div id="rpmBar"></div></div>
+      <div class="nitro-wrap"><div id="nitroBar"></div></div>
+      <div class="stats-mini">Skor: <span id="scoreVal">0</span> | Waktu: <span id="timeVal">00:00</span></div>
+    </div>
+  </div>
+
+  <div id="topTools">
+    <button id="tiltBtn" class="tool-btn">📱 Miring: OFF</button>
+    <button id="camBtn" class="tool-btn">🎥 Cam: Dekat</button>
+    <button id="weatherBtn" class="tool-btn">🌦️ Cuaca: Auto</button>
+    <button id="bgmBtn" class="tool-btn active">🎵 Musik: ON</button>
+  </div>
+
+  <div id="midBanner">SALIP TIPIS! +250</div>
+
+  <div id="controls">
+    <div class="ctrl-group">
+      <button id="btnLeft" class="ctrl-btn">◀<span>KIRI</span></button>
+      <button id="btnRight" class="ctrl-btn">▶<span>KANAN</span></button>
+    </div>
+    <div class="ctrl-group">
+      <button id="btnHorn" class="ctrl-btn btn-horn">📢<span>TIN!</span></button>
+      <button id="btnNitro" class="ctrl-btn btn-nitro">🔥<span>NOS</span></button>
+      <button id="btnBrake" class="ctrl-btn btn-brake">🛑<span>REM</span></button>
+      <button id="btnGas" class="ctrl-btn btn-gas">⚡<span>GAS</span></button>
+    </div>
+  </div>
+
+  <div id="startOverlay" class="overlay">
+    <div class="card">
+      <div class="badge">JAKARTA STREET RACE • ULTRA PRO v3.0</div>
+      <h1>TB SIMATUPANG → MENTENG ATAS</h1>
+      <p>Semua gedung berjendela penuh &amp; lampu neon menyala di malam hari, matahari bersinar dengan pantulan siang hari, awan bergerak, serta jalanan basah &amp; kota berkabut saat hujan.</p>
+
+      <div class="bike-picker">
+        <div id="pickSport" class="bike-opt selected">
+          <div class="bike-name">🏍️ Sport 250cc Racing</div>
+          <div class="bike-desc">Top 248 km/j • Knalpot Krom Meraung &amp; Nembak</div>
+        </div>
+        <div id="pickMatic" class="bike-opt">
+          <div class="bike-name">🛵 Matic 150cc Jakarta</div>
+          <div class="bike-desc">Top 208 km/j • Lincah Selap-Selip Kemacetan</div>
+        </div>
+      </div>
+
+      <div class="route-list">
+        <span class="route-pill">1. TB Simatupang</span>
+        <span class="route-pill">2. Pasar Minggu</span>
+        <span class="route-pill">3. Tugu &amp; Flyover Pancoran</span>
+        <span class="route-pill">4. Tebet - Saharjo</span>
+        <span class="route-pill">5. JLNT Casablanca</span>
+        <span class="route-pill">6. Finish Menteng Atas</span>
+      </div>
+      <button id="startBtn" class="primary-btn">GAS MULAI BALAPAN</button>
+    </div>
+  </div>
+
+  <div id="endOverlay" class="overlay hidden">
+    <div class="card">
+      <div id="endBadge" class="badge">FINISH JAKARTA RACE!</div>
+      <h1 id="endTitle">SAMPAI DI MENTENG ATAS!</h1>
+      <p id="endDesc">Kamu berhasil menaklukkan lintasan TB Simatupang – Pancoran – Casablanca hingga Menteng Atas.</p>
+      <div class="result-grid">
+        <div class="res-item"><div class="res-lbl">WAKTU</div><div class="res-val" id="resTime">00:00</div></div>
+        <div class="res-item"><div class="res-lbl">TOP SPEED</div><div class="res-val" id="resSpeed">0 km/j</div></div>
+        <div class="res-item"><div class="res-lbl">TOTAL SKOR</div><div class="res-val" id="resScore">0</div></div>
+      </div>
+      <button id="restartBtn" class="primary-btn">BALAPAN LAGI</button>
+    </div>
+  </div>
+
+  <script>
+    function bootThreeAndStart(callback) {
+      if (typeof THREE !== 'undefined') {
+        callback();
+        return;
+      }
+      var localScript = document.createElement('script');
+      localScript.src = 'three.min.js';
+      localScript.onload = callback;
+      localScript.onerror = function () {
+        var cdnScript = document.createElement('script');
+        cdnScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+        cdnScript.onload = callback;
+        cdnScript.onerror = function () {
+          alert('Three.js gagal dimuat. Pastikan build via GitHub Actions atau aktifkan internet saat tes browser.');
+        };
+        document.head.appendChild(cdnScript);
+      };
+      document.head.appendChild(localScript);
+    }
+
+    window.addEventListener('load', function () {
+      bootThreeAndStart(initJakartaRaceGame);
+    });
+
+    function initJakartaRaceGame() {
+      // =====================================================
+      // 1. KONSTANTA RUTE JAKARTA & SPESIFIKASI MOTOR
+      // =====================================================
+      const RACE_LENGTH = 6000;
+      const ROAD_WIDTH = 16.4;
+      const LANES = [-5.6, -1.9, 1.9, 5.6];
+
+      const BIKES = {
+        sport: { name: 'Sport 250cc', topNormal: 192, topNitro: 248, accel: 48, handling: 11.6, basePitch: 56 },
+        matic: { name: 'Matic 150cc', topNormal: 165, topNitro: 208, accel: 43, handling: 13.8, basePitch: 68 }
+      };
+      let selectedBikeType = 'sport';
+
+      const ZONES = [
+        { dist: 0,    name: 'JL. TB SIMATUPANG (START)',       signTop: 'TB SIMATUPANG',    signSub: 'PASAR MINGGU 1.2 KM ↑' },
+        { dist: 1200, name: 'PASAR MINGGU • FLYOVER KALIBATA', signTop: 'PASAR MINGGU',     signSub: 'PANCORAN 1.2 KM ↑' },
+        { dist: 2400, name: 'TUGU & FLYOVER PANCORAN',         signTop: 'PANCORAN ↗',       signSub: 'TEBET • SAHARJO ↑' },
+        { dist: 3600, name: 'TEBET • JL. DR. SAHARJO',         signTop: 'TEBET / SAHARJO',  signSub: 'CASABLANCA 1.2 KM ↑' },
+        { dist: 4800, name: 'JLNT CASABLANCA • KUNINGAN',      signTop: 'JLNT CASABLANCA',  signSub: 'MENTENG ATAS 1.2 KM ↑' },
+        { dist: 5850, name: 'FINISH • MENTENG ATAS',           signTop: 'MENTENG ATAS',     signSub: 'JAKARTA SELATAN ✓' }
+      ];
+
+      const BILLBOARD_ADS = [
+        { title: 'KOPI JAKARTA 24 JAM', sub: 'AROMA NUSANTARA • TB SIMATUPANG', bg: '#7c2d12', accent: '#facc15' },
+        { title: 'INDOMARET • ALFAMART', sub: 'BELANJA HEMAT • BUKA 24 JAM', bg: '#1d4ed8', accent: '#ef4444' },
+        { title: 'OLI RACING SINTETIS', sub: 'TARIKAN ENTENG • MESIN ADEM', bg: '#0f172a', accent: '#22c55e' },
+        { title: 'KULINER MENTENG ATAS', sub: 'WARKOP • PECEL LELE • SATE', bg: '#581c87', accent: '#f472b6' },
+        { title: 'TRANSJAKARTA KORIDOR 6', sub: 'RAGUNAN • PANCORAN • KUNINGAN', bg: '#0369a1', accent: '#38bdf8' },
+        { title: 'JAKARTA NIGHT RIDE', sub: 'UTAMAKAN KESELAMATAN DI JALAN', bg: '#991b1b', accent: '#fde047' }
+      ];
+
+      const BUILDING_NEON_NAMES = [
+        'SIMATUPANG TOWER', 'KUNINGAN PLAZA', 'PANCORAN SKY', 'TEBET CENTRAL',
+        'MENTENG HEIGHTS', 'CASABLANCA ONE', 'JAKARTA METRO', 'SAHARJO OFFICE'
+      ];
+      const NEON_COLORS = [0x00f0ff, 0xff2a85, 0x3b82f6, 0xfacc15, 0x10b981, 0xfb923c];
+
+      // =====================================================
+      // 2. AUDIO PRO: KNALPOT MERAUNG + ANGIN + JALANAN + MUSIK TEGANG
+      // =====================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let engSub = null, engMain = null, engHarm = null;
+      let engFilter = null, engGain = null;
+      let windFilter = null, windGain = null;
+      let roadFilter = null, roadGain = null;
+      let streetGain = null, rainGain = null;
+      let sharedNoiseBuf = null;
+      let bgmEnabled = true;
+      let musicStep = 0;
+      let musicTimerAcc = 0;
+      let prevGear = 1;
+      let wasGas = false;
+      let distantHornTimer = 5.0;
+
+      function makeDistortionCurve(amount) {
+        const n = 256;
+        const curve = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / n - 1;
+          curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+        }
+        return curve;
+      }
+
+      function initAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        audioCtx = new AudioCtx();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+        masterGain.connect(audioCtx.destination);
+
+        const bufSize = audioCtx.sampleRate * 2;
+        sharedNoiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = sharedNoiseBuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.25) * 1.4));
+        }
+
+        // Mesin & Knalpot Meraung
+        engSub = audioCtx.createOscillator();
+        engMain = audioCtx.createOscillator();
+        engHarm = audioCtx.createOscillator();
+        engSub.type = 'triangle';
+        engMain.type = 'sawtooth';
+        engHarm.type = 'sawtooth';
+
+        const subMix = audioCtx.createGain(); subMix.gain.value = 0.85;
+        const mainMix = audioCtx.createGain(); mainMix.gain.value = 0.72;
+        const harmMix = audioCtx.createGain(); harmMix.gain.value = 0.34;
+
+        const shaper = audioCtx.createWaveShaper();
+        shaper.curve = makeDistortionCurve(34);
+        shaper.oversample = '2x';
+
+        engFilter = audioCtx.createBiquadFilter();
+        engFilter.type = 'lowpass';
+        engFilter.frequency.value = 320;
+        engFilter.Q.value = 3.2;
+
+        engGain = audioCtx.createGain();
+        engGain.gain.value = 0.0001;
+
+        engSub.connect(subMix); subMix.connect(shaper);
+        engMain.connect(mainMix); mainMix.connect(shaper);
+        engHarm.connect(harmMix); harmMix.connect(shaper);
+        shaper.connect(engFilter);
+        engFilter.connect(engGain);
+        engGain.connect(masterGain);
+
+        engSub.start(); engMain.start(); engHarm.start();
+
+        // Suara Angin
+        const windSrc = audioCtx.createBufferSource();
+        windSrc.buffer = sharedNoiseBuf; windSrc.loop = true;
+        windFilter = audioCtx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 360;
+        windFilter.Q.value = 1.4;
+        windGain = audioCtx.createGain();
+        windGain.gain.value = 0.0001;
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(masterGain);
+        windSrc.start();
+
+        // Suara Aspal / Ban & Gemuruh Jalanan
+        const roadSrc = audioCtx.createBufferSource();
+        roadSrc.buffer = sharedNoiseBuf; roadSrc.loop = true;
+        roadFilter = audioCtx.createBiquadFilter();
+        roadFilter.type = 'lowpass';
+        roadFilter.frequency.value = 210;
+        roadGain = audioCtx.createGain();
+        roadGain.gain.value = 0.0001;
+        roadSrc.connect(roadFilter);
+        roadFilter.connect(roadGain);
+        roadGain.connect(masterGain);
+        roadSrc.start();
+
+        const streetSrc = audioCtx.createBufferSource();
+        streetSrc.buffer = sharedNoiseBuf; streetSrc.loop = true;
+        const streetFilter = audioCtx.createBiquadFilter();
+        streetFilter.type = 'bandpass';
+        streetFilter.frequency.value = 165;
+        streetFilter.Q.value = 0.7;
+        streetGain = audioCtx.createGain();
+        streetGain.gain.value = 0.0001;
+        streetSrc.connect(streetFilter);
+        streetFilter.connect(streetGain);
+        streetGain.connect(masterGain);
+        streetSrc.start();
+
+        // Suara Hujan Deras
+        const rainSrc = audioCtx.createBufferSource();
+        rainSrc.buffer = sharedNoiseBuf; rainSrc.loop = true;
+        const rainFilter = audioCtx.createBiquadFilter();
+        rainFilter.type = 'highpass';
+        rainFilter.frequency.value = 950;
+        rainGain = audioCtx.createGain();
+        rainGain.gain.value = 0.0001;
+        rainSrc.connect(rainFilter);
+        rainFilter.connect(rainGain);
+        rainGain.connect(masterGain);
+        rainSrc.start();
+      }
+
+      function playExhaustPop() {
+        if (!audioCtx || !sharedNoiseBuf) return;
+        const now = audioCtx.currentTime;
+        const src = audioCtx.createBufferSource();
+        src.buffer = sharedNoiseBuf;
+        const flt = audioCtx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(240 + Math.random() * 140, now);
+        flt.Q.value = 2.0;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        src.connect(flt); flt.connect(g); g.connect(masterGain);
+        src.start(now, Math.random(), 0.11);
+      }
+
+      function playPassWhoosh(intensity) {
+        if (!audioCtx || !sharedNoiseBuf) return;
+        const now = audioCtx.currentTime;
+        const src = audioCtx.createBufferSource();
+        src.buffer = sharedNoiseBuf;
+        const flt = audioCtx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.Q.value = 1.6;
+        flt.frequency.setValueAtTime(1150, now);
+        flt.frequency.exponentialRampToValueAtTime(180, now + 0.28);
+        const g = audioCtx.createGain();
+        const peak = Math.min(0.24, 0.09 + intensity * 0.14);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(peak, now + 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+        src.connect(flt); flt.connect(g); g.connect(masterGain);
+        src.start(now, Math.random() * 0.6, 0.32);
+      }
+
+      function playDistantCityHorn() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const flt = audioCtx.createBiquadFilter();
+        const g = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 340 + Math.random() * 160;
+        flt.type = 'lowpass';
+        flt.frequency.value = 720;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.022, now + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(flt); flt.connect(g); g.connect(masterGain);
+        osc.start(now); osc.stop(now + 0.3);
+      }
+
+      const BASS_NOTES = [73.42, 73.42, 87.31, 73.42, 82.41, 73.42, 98.00, 92.50];
+      const ARP_NOTES  = [293.66, 311.13, 349.23, 440.00, 466.16, 440.00, 349.23, 311.13];
+
+      function triggerMusicStep(tension) {
+        if (!audioCtx || !bgmEnabled) return;
+        const now = audioCtx.currentTime;
+        const step = musicStep % 16;
+        musicStep++;
+
+        const bassOsc = audioCtx.createOscillator();
+        const bassFlt = audioCtx.createBiquadFilter();
+        const bassGain = audioCtx.createGain();
+        bassOsc.type = 'sawtooth';
+        const note = BASS_NOTES[step % BASS_NOTES.length] * (step >= 12 ? 1.05946 : 1.0);
+        bassOsc.frequency.setValueAtTime(note, now);
+        bassFlt.type = 'lowpass';
+        bassFlt.frequency.setValueAtTime(240 + tension * 620, now);
+        bassFlt.Q.value = 3.5;
+        bassGain.gain.setValueAtTime(0.055 + tension * 0.03, now);
+        bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        bassOsc.connect(bassFlt); bassFlt.connect(bassGain); bassGain.connect(masterGain);
+        bassOsc.start(now); bassOsc.stop(now + 0.14);
+
+        if (step % 4 === 0 || (tension > 0.65 && step === 14)) {
+          const kOsc = audioCtx.createOscillator();
+          const kGain = audioCtx.createGain();
+          kOsc.type = 'sine';
+          kOsc.frequency.setValueAtTime(145, now);
+          kOsc.frequency.exponentialRampToValueAtTime(40, now + 0.11);
+          kGain.gain.setValueAtTime(0.11 + tension * 0.05, now);
+          kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          kOsc.connect(kGain); kGain.connect(masterGain);
+          kOsc.start(now); kOsc.stop(now + 0.14);
+        }
+
+        if (tension > 0.25 && sharedNoiseBuf && (step % 2 === 1 || tension > 0.6)) {
+          const hSrc = audioCtx.createBufferSource();
+          hSrc.buffer = sharedNoiseBuf;
+          const hFlt = audioCtx.createBiquadFilter();
+          hFlt.type = 'highpass';
+          hFlt.frequency.value = 6500;
+          const hGain = audioCtx.createGain();
+          hGain.gain.setValueAtTime(0.025 + tension * 0.02, now);
+          hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          hSrc.connect(hFlt); hFlt.connect(hGain); hGain.connect(masterGain);
+          hSrc.start(now, Math.random() * 0.5, 0.05);
+        }
+
+        if (tension > 0.42 && step % 2 === 0) {
+          const aOsc = audioCtx.createOscillator();
+          const aGain = audioCtx.createGain();
+          aOsc.type = 'square';
+          const arpFreq = ARP_NOTES[(step / 2) % ARP_NOTES.length] * (tension > 0.8 ? 2 : 1);
+          aOsc.frequency.setValueAtTime(arpFreq, now);
+          aGain.gain.setValueAtTime(0.015 + (tension - 0.4) * 0.032, now);
+          aGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          aOsc.connect(aGain); aGain.connect(masterGain);
+          aOsc.start(now); aOsc.stop(now + 0.13);
+        }
+      }
+
+      function updateAllAudio(dt, speedKmh, isGas, isNitro, isRaining, currentGear, progressPct, running) {
+        if (!audioCtx || !engSub || !engGain) return;
+        const now = audioCtx.currentTime;
+        if (!running) {
+          engGain.gain.setTargetAtTime(0.0001, now, 0.12);
+          windGain.gain.setTargetAtTime(0.0001, now, 0.12);
+          roadGain.gain.setTargetAtTime(0.0001, now, 0.12);
+          streetGain.gain.setTargetAtTime(0.0001, now, 0.12);
+          rainGain.gain.setTargetAtTime(0.0001, now, 0.12);
+          return;
+        }
+
+        const spec = BIKES[selectedBikeType];
+        const rpmRatio = selectedBikeType === 'matic'
+          ? Math.min(1, speedKmh / spec.topNitro)
+          : Math.min(1, 0.25 + ((speedKmh % 38) / 38) * 0.75);
+
+        const baseFreq = spec.basePitch + speedKmh * 0.78 + rpmRatio * 46 + (isNitro ? 55 : 0);
+        engSub.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.035);
+        engMain.frequency.setTargetAtTime(baseFreq, now, 0.035);
+        engHarm.frequency.setTargetAtTime(baseFreq * 1.505, now, 0.035);
+
+        const throttleOpen = (isGas || isNitro) ? 1.0 : 0.35;
+        const cutoff = 260 + rpmRatio * 980 * throttleOpen + (isNitro ? 650 : 0);
+        engFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
+
+        const engVol = Math.min(0.16, 0.045 + (speedKmh / 248) * 0.075 + (isGas ? 0.025 : 0) + (isNitro ? 0.03 : 0));
+        engGain.gain.setTargetAtTime(engVol, now, 0.04);
+
+        if (currentGear > prevGear && speedKmh > 65) {
+          playExhaustPop();
+        } else if (wasGas && !isGas && speedKmh > 115) {
+          playExhaustPop();
+        }
+        prevGear = currentGear;
+        wasGas = isGas;
+
+        const spdNorm = Math.min(1, speedKmh / 230);
+        windFilter.frequency.setTargetAtTime(280 + spdNorm * 950, now, 0.08);
+        windGain.gain.setTargetAtTime(speedKmh > 35 ? spdNorm * 0.11 : 0.002, now, 0.08);
+
+        roadFilter.frequency.setTargetAtTime(isRaining ? 680 : (160 + spdNorm * 240), now, 0.08);
+        roadGain.gain.setTargetAtTime(speedKmh > 10 ? 0.03 + spdNorm * 0.085 : 0.002, now, 0.08);
+
+        streetGain.gain.setTargetAtTime(0.032, now, 0.2);
+        rainGain.gain.setTargetAtTime(isRaining ? 0.08 : 0.0001, now, 0.25);
+
+        distantHornTimer -= dt;
+        if (distantHornTimer <= 0) {
+          distantHornTimer = 6 + Math.random() * 9;
+          if (Math.random() > 0.35) playDistantCityHorn();
+        }
+
+        const tension = Math.min(1, spdNorm * 0.65 + (isNitro ? 0.3 : 0) + (progressPct > 0.7 ? 0.25 : 0));
+        const bpm = 128 + tension * 34;
+        const stepDur = 60 / bpm / 4;
+        musicTimerAcc += dt;
+        if (musicTimerAcc >= stepDur) {
+          musicTimerAcc -= stepDur;
+          triggerMusicStep(tension);
+        }
+      }
+
+      function playTone(freq, dur, type, vol) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.value = freq;
+        g.gain.value = vol || 0.1;
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(g); g.connect(masterGain);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      }
+      function playHorn() {
+        playTone(440, 0.14, 'sawtooth', 0.11);
+        setTimeout(() => playTone(554, 0.2, 'sawtooth', 0.11), 85);
+      }
+      function playNearMissSound() {
+        playTone(720, 0.11, 'triangle', 0.13);
+        setTimeout(() => playTone(980, 0.16, 'sine', 0.13), 65);
+      }
+      function playCrashSound() {
+        playTone(100, 0.36, 'sawtooth', 0.24);
+        playTone(54, 0.45, 'square', 0.2);
+      }
+
+      // =====================================================
+      // 3. RENDERER PBR + DUAL LIGHTING + MATAHARI + PANTULAN + AWAN
+      // =====================================================
+      const canvas = document.getElementById('gameCanvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x6bb8f5);
+      scene.fog = new THREE.FogExp2(0x7cc4fa, 0.0024);
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 480);
+      camera.position.set(0, 3.0, 6.4);
+
+      // Environment Map Prosedural dengan refleksi matahari terang (siang) + krom mengkilap
+      function createCityEnvMap() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0.0, '#1d4ed8');
+        g.addColorStop(0.36, '#93c5fd');
+        g.addColorStop(0.50, '#fffbeb');
+        g.addColorStop(0.54, '#334155');
+        g.addColorStop(1.0, '#0f172a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 256);
+
+        // Titik pantulan matahari terik di langit -> membuat krom & kaca gedung memantulkan matahari!
+        const sunGrad = ctx.createRadialGradient(350, 72, 4, 350, 72, 72);
+        sunGrad.addColorStop(0, 'rgba(255,255,245,1)');
+        sunGrad.addColorStop(0.28, 'rgba(254,240,138,0.95)');
+        sunGrad.addColorStop(1, 'rgba(254,240,138,0)');
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(260, 0, 180, 150);
+
+        const rimGrad = ctx.createRadialGradient(120, 88, 4, 120, 88, 70);
+        rimGrad.addColorStop(0, 'rgba(186,230,253,0.95)');
+        rimGrad.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = rimGrad;
+        ctx.fillRect(40, 15, 160, 145);
+
+        const eqTex = new THREE.CanvasTexture(c);
+        eqTex.mapping = THREE.EquirectangularReflectionMapping;
+        eqTex.encoding = THREE.sRGBEncoding;
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envRT = pmrem.fromEquirectangular(eqTex);
+        eqTex.dispose();
+        pmrem.dispose();
+        return envRT.texture;
+      }
+      scene.environment = createCityEnvMap();
+
+      // DUAL LIGHTING SEIMBANG
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.55);
+      scene.add(hemiLight);
+
+      // CAHAYA 1: Matahari hangat dari depan-atas (selaras dengan posisi matahari di langit!)
+      const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.45);
+      sunLight.position.set(26, 46, -34);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 155;
+      sunLight.shadow.camera.left = -28;
+      sunLight.shadow.camera.right = 28;
+      sunLight.shadow.camera.top = 50;
+      sunLight.shadow.camera.bottom = -26;
+      sunLight.shadow.bias = -0.0007;
+      scene.add(sunLight);
+
+      // CAHAYA 2: Cahaya Rim sejuk dari kiri-belakang -> memisahkan semua pinggiran!
+      const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.85);
+      rimLight.position.set(-28, 22, 26);
+      scene.add(rimLight);
+
+      // Shader Rim-Edge Fresnel
+      const rimUniforms = {
+        uRimColor: { value: new THREE.Color(0xbae6fd) },
+        uRimStrength: { value: 0.42 }
+      };
+
+      function applyRimEdgeShader(mat, strengthMult) {
+        const mult = (strengthMult !== undefined ? strengthMult : 1.0).toFixed(2);
+        mat.onBeforeCompile = function (shader) {
+          shader.uniforms.uRimColor = rimUniforms.uRimColor;
+          shader.uniforms.uRimStrength = rimUniforms.uRimStrength;
+          shader.fragmentShader =
+            'uniform vec3 uRimColor;\nuniform float uRimStrength;\n' + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <dithering_fragment>',
+            `
+            vec3 rimViewDir = normalize(vViewPosition);
+            float rimFresnel = pow(1.0 - clamp(abs(dot(normalize(normal), rimViewDir)), 0.0, 1.0), 2.6);
+            gl_FragColor.rgb += uRimColor * rimFresnel * uRimStrength * ${mult};
+            #include <dithering_fragment>
+            `
+          );
+        };
+        return mat;
+      }
+
+      // Kubah Langit Bergradasi
+      function makeSkyDomeTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 512);
+        g.addColorStop(0.0, '#1d4ed8');
+        g.addColorStop(0.32, '#38bdf8');
+        g.addColorStop(0.54, '#bae6fd');
+        g.addColorStop(1.0, '#e2e8f0');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 512);
+        return new THREE.CanvasTexture(c);
+      }
+      const skyDomeMat = new THREE.MeshBasicMaterial({ map: makeSkyDomeTexture(), side: THREE.BackSide, fog: false });
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 20, 16), skyDomeMat));
+
+      // --- MATAHARI TERLIHAT JELAS + HALO KORONA + LENS FLARE SIANG HARI ---
+      function makeSunHaloTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 126);
+        g.addColorStop(0.0, 'rgba(255, 255, 245, 1.0)');
+        g.addColorStop(0.18, 'rgba(255, 248, 195, 0.92)');
+        g.addColorStop(0.42, 'rgba(253, 224, 71, 0.42)');
+        g.addColorStop(0.75, 'rgba(251, 191, 36, 0.12)');
+        g.addColorStop(1.0, 'rgba(251, 191, 36, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Sinar matahari halus (starburst rays)
+        ctx.save();
+        ctx.translate(128, 128);
+        for (let i = 0; i < 8; i++) {
+          ctx.rotate(Math.PI / 4);
+          const rg = ctx.createLinearGradient(-120, 0, 120, 0);
+          rg.addColorStop(0, 'rgba(255,250,210,0)');
+          rg.addColorStop(0.5, 'rgba(255,250,210,0.38)');
+          rg.addColorStop(1, 'rgba(255,250,210,0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(-120, -2.5, 240, 5);
+        }
+        ctx.restore();
+        return new THREE.CanvasTexture(c);
+      }
+
+      const sunGroup = new THREE.Group();
+      const sunCoreMat = new THREE.MeshBasicMaterial({ color: 0xfffff0, fog: false });
+      const sunCore = new THREE.Mesh(new THREE.SphereGeometry(10.5, 20, 20), sunCoreMat);
+      sunGroup.add(sunCore);
+
+      const sunHaloMat = new THREE.SpriteMaterial({
+        map: makeSunHaloTexture(),
+        color: 0xfff3b0,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false
+      });
+      const sunHalo = new THREE.Sprite(sunHaloMat);
+      sunHalo.scale.set(92, 92, 1);
+      sunGroup.add(sunHalo);
+
+      // Cincin pantulan lensa (subtle sun flare)
+      const sunFlareMat = new THREE.SpriteMaterial({
+        map: makeSunHaloTexture(),
+        color: 0xfde68a,
+        transparent: true,
+        opacity: 0.35,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false
+      });
+      const sunFlare = new THREE.Sprite(sunFlareMat);
+      sunFlare.position.set(-16, -12, 35);
+      sunFlare.scale.set(34, 34, 1);
+      sunGroup.add(sunFlare);
+
+      sunGroup.position.set(22, 46, -240);
+      scene.add(sunGroup);
+
+      // Bintang malam
+      const starGeo = new THREE.BufferGeometry();
+      const starPos = new Float32Array(280 * 3);
+      for (let i = 0; i < 280; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI * 0.42;
+        const r = 340;
+        starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        starPos[i * 3 + 1] = r * Math.cos(phi) + 28;
+        starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.5, transparent: true, opacity: 0, fog: false });
+      scene.add(new THREE.Points(starGeo, starMat));
+
+      // --- AWAN 3D BERGERAK BERLAPIS (22 GUGUSAN JELAS TERLIHAT MELAYANG) ---
+      const clouds = [];
+      const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false });
+      for (let i = 0; i < 22; i++) {
+        const cg = new THREE.Group();
+        const puffs = 4 + (i % 3);
+        for (let j = 0; j < puffs; j++) {
+          const rad = 4.2 + Math.random() * 4.5;
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(rad, 10, 8), cloudMat);
+          puff.position.set((j - puffs * 0.5) * 4.6, (Math.random() - 0.5) * 2.0, (Math.random() - 0.5) * 3.8);
+          puff.scale.set(1.6, 0.68, 1.15);
+          cg.add(puff);
+        }
+        const layerHigh = i % 2 === 0;
+        cg.position.set(
+          (Math.random() - 0.5) * 280,
+          layerHigh ? (62 + Math.random() * 24) : (40 + Math.random() * 18),
+          -55 - Math.random() * 290
+        );
+        scene.add(cg);
+        clouds.push({
+          group: cg,
+          speedX: (layerHigh ? 3.2 : 5.4) + Math.random() * 2.4,
+          baseScale: 0.85 + Math.random() * 0.45
+        });
+      }
+
+      // =====================================================
+      // 4. TEKSTUR PROSEDURAL HD: JENDELA GEDUNG 100%, NEON, BASAH, PANTULAN MATAHARI
+      // =====================================================
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+      function makeContactShadowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 22, 128, 128, 124);
+        g.addColorStop(0.0, 'rgba(0, 0, 0, 0.92)');
+        g.addColorStop(0.45, 'rgba(0, 0, 0, 0.72)');
+        g.addColorStop(0.76, 'rgba(0, 0, 0, 0.25)');
+        g.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+      }
+      const contactShadowMat = new THREE.MeshBasicMaterial({
+        map: makeContactShadowTexture(),
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      });
+      function createContactShadow(width, length) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(width, length), contactShadowMat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = 0.025;
+        return m;
+      }
+
+      // Tekstur PANTULAN MATAHARI DI ASPAL SIANG HARI (Sun Glare Shimmer)
+      function makeSunRoadGlareTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 256, 0);
+        g.addColorStop(0.0, 'rgba(255, 245, 200, 0.0)');
+        g.addColorStop(0.32, 'rgba(255, 240, 170, 0.22)');
+        g.addColorStop(0.5, 'rgba(255, 252, 225, 0.62)');
+        g.addColorStop(0.68, 'rgba(255, 240, 170, 0.22)');
+        g.addColorStop(1.0, 'rgba(255, 245, 200, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 512);
+
+        // Kilau butiran aspal memantulkan cahaya matahari
+        for (let i = 0; i < 650; i++) {
+          const sx = 52 + Math.random() * 152;
+          const sy = Math.random() * 512;
+          ctx.fillStyle = `rgba(255, 255, 235, ${0.2 + Math.random() * 0.55})`;
+          ctx.fillRect(sx, sy, 4 + Math.random() * 14, 2 + Math.random() * 4);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 5);
+        return tex;
+      }
+      const sunRoadGlareTex = makeSunRoadGlareTexture();
+
+      // Tekstur JALANAN BASAH & PANTULAN GENANGAN SAAT HUJAN
+      function makeWetPuddleTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(0,0,0,0)';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Pantulan memanjang cahaya lampu kota & neon di aspal basah
+        const reflCols = [
+          'rgba(56, 189, 248, 0.32)',
+          'rgba(250, 204, 21, 0.26)',
+          'rgba(244, 114, 182, 0.24)',
+          'rgba(226, 232, 240, 0.34)'
+        ];
+        for (let i = 0; i < 42; i++) {
+          const px = 28 + Math.random() * 456;
+          const py = Math.random() * 512;
+          const pw = 10 + Math.random() * 34;
+          const ph = 55 + Math.random() * 140;
+          const rg = ctx.createRadialGradient(px, py, 2, px, py, ph * 0.5);
+          rg.addColorStop(0, reflCols[i % reflCols.length]);
+          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rg;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.scale(pw / ph, 1);
+          ctx.beginPath();
+          ctx.arc(0, 0, ph * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        // Riak tetesan hujan di genangan
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 65; i++) {
+          ctx.beginPath();
+          ctx.arc(Math.random() * 512, Math.random() * 512, 3 + Math.random() * 10, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 18);
+        return tex;
+      }
+      const wetPuddleTex = makeWetPuddleTexture();
+
+      // Tekstur KABUT KOTA MELAYANG SAAT HUJAN
+      function makeMistTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 64, 10, 128, 64, 120);
+        g.addColorStop(0, 'rgba(203, 213, 225, 0.58)');
+        g.addColorStop(0.55, 'rgba(148, 163, 184, 0.25)');
+        g.addColorStop(1, 'rgba(148, 163, 184, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 128);
+        return new THREE.CanvasTexture(c);
+      }
+      const mistTex = makeMistTexture();
+
+      // Tekstur KARAT kasar
+      function makeRustTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#4a2c1d'; ctx.fillRect(0, 0, 512, 512);
+        const rustPalette = ['#6b3216', '#8a4118', '#3c2015', '#a35121', '#2d1a12', '#5b3928'];
+        for (let i = 0; i < 4200; i++) {
+          ctx.fillStyle = rustPalette[Math.floor(Math.random() * rustPalette.length)];
+          ctx.globalAlpha = 0.35 + Math.random() * 0.55;
+          const r = 2 + Math.random() * 14;
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, r, r * 0.7);
+        }
+        ctx.globalAlpha = 0.65; ctx.fillStyle = '#180c08';
+        for (let i = 0; i < 500; i++) ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+        ctx.globalAlpha = 1;
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = maxAniso;
+        return tex;
+      }
+      const rustTex = makeRustTexture();
+
+      // Tekstur TERPAL MENYALA TEMBUS MATAHARI
+      function makeTarpaulinTextures(baseHex, sunGlowHex) {
+        const cDiff = document.createElement('canvas');
+        cDiff.width = 512; cDiff.height = 512;
+        const ctx = cDiff.getContext('2d');
+        ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 8) {
+          ctx.fillStyle = y % 16 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+          ctx.fillRect(0, y, 512, 4);
+        }
+        for (let x = 0; x < 512; x += 64) {
+          const fold = ctx.createLinearGradient(x, 0, x + 64, 0);
+          fold.addColorStop(0, 'rgba(0,0,0,0.34)');
+          fold.addColorStop(0.25, 'rgba(255,255,255,0.22)');
+          fold.addColorStop(0.55, 'rgba(255,255,255,0.06)');
+          fold.addColorStop(1, 'rgba(0,0,0,0.3)');
+          ctx.fillStyle = fold; ctx.fillRect(x, 0, 64, 512);
+        }
+        ctx.strokeStyle = '#111827'; ctx.lineWidth = 7;
+        for (let x = 32; x < 512; x += 96) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+        }
+
+        const cEmit = document.createElement('canvas');
+        cEmit.width = 512; cEmit.height = 512;
+        const ectx = cEmit.getContext('2d');
+        ectx.fillStyle = '#000000'; ectx.fillRect(0, 0, 512, 512);
+        const sunGrad = ectx.createRadialGradient(256, 200, 24, 256, 220, 250);
+        sunGrad.addColorStop(0, sunGlowHex);
+        sunGrad.addColorStop(0.55, baseHex);
+        sunGrad.addColorStop(1, '#050505');
+        ectx.fillStyle = sunGrad; ectx.fillRect(0, 0, 512, 512);
+        ectx.fillStyle = '#000000';
+        for (let x = 0; x < 512; x += 128) ectx.fillRect(x, 0, 14, 512);
+        ectx.fillRect(0, 246, 512, 16);
+
+        const diffTex = new THREE.CanvasTexture(cDiff); diffTex.anisotropy = maxAniso;
+        const emitTex = new THREE.CanvasTexture(cEmit); emitTex.anisotropy = maxAniso;
+        return { diffTex, emitTex };
+      }
+
+      const tarpaulinMaterials = [];
+      function createTarpaulinMaterial(tarpPair, glowColorHex) {
+        const mat = new THREE.MeshStandardMaterial({
+          map: tarpPair.diffTex,
+          emissive: new THREE.Color(glowColorHex),
+          emissiveMap: tarpPair.emitTex,
+          emissiveIntensity: 1.0,
+          roughness: 0.58,
+          metalness: 0.04,
+          envMapIntensity: 0.45
+        });
+        applyRimEdgeShader(mat, 1.15);
+        tarpaulinMaterials.push(mat);
+        return mat;
+      }
+      const tarpBlueMat = createTarpaulinMaterial(makeTarpaulinTextures('#0284c7', '#7dd3fc'), 0x38bdf8);
+      const tarpOrangeMat = createTarpaulinMaterial(makeTarpaulinTextures('#ea580c', '#fde047'), 0xfbbf24);
+      const tarpGreenMat = createTarpaulinMaterial(makeTarpaulinTextures('#15803d', '#bef264'), 0xa3e635);
+
+      // Tekstur JENDELA GEDUNG 100% MUNCUL SEMUA (Siang reflektif + Malam menyala!)
+      function makeBuildingWindowTextures(styleIdx) {
+        const cDiff = document.createElement('canvas');
+        cDiff.width = 512; cDiff.height = 512;
+        const ctx = cDiff.getContext('2d');
+
+        const cEmit = document.createElement('canvas');
+        cEmit.width = 512; cEmit.height = 512;
+        const ectx = cEmit.getContext('2d');
+        ectx.fillStyle = '#000000';
+        ectx.fillRect(0, 0, 512, 512);
+
+        const styles = [
+          { wall: '#283548', gTop: '#7dd3fc', gBot: '#1d4ed8', emitA: '#fef08a', emitB: '#e0f2fe' },
+          { wall: '#334155', gTop: '#bae6fd', gBot: '#0284c7', emitA: '#fde68a', emitB: '#7dd3fc' },
+          { wall: '#1e293b', gTop: '#93c5fd', gBot: '#1e3a8a', emitA: '#fef9c3', emitB: '#bae6fd' },
+          { wall: '#44403c', gTop: '#cbd5e1', gBot: '#475569', emitA: '#fed7aa', emitB: '#fef08a' },
+          { wall: '#1e3a5f', gTop: '#67e8f9', gBot: '#0369a1', emitA: '#fde047', emitB: '#a5f3fc' }
+        ];
+        const s = styles[styleIdx % styles.length];
+        ctx.fillStyle = s.wall;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const cols = 8, rows = 12;
+        const padX = 10, padY = 8;
+        const w = (512 - padX * (cols + 1)) / cols;
+        const h = (512 - padY * (rows + 1)) / rows;
+
+        for (let r = 0; r < rows; r++) {
+          // Lis beton antar lantai
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(0, r * (h + padY) + 2, 512, 2);
+
+          for (let col = 0; col < cols; col++) {
+            const x = padX + col * (w + padX);
+            const y = padY + r * (h + padY);
+
+            // Celah kusen gelap (AO) agar tiap jendela tegas muncul semua!
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+
+            // 100% jendela kaca muncul dengan gradasi pantulan langit & kilau diagonal matahari
+            const g = ctx.createLinearGradient(x, y, x + w, y + h);
+            g.addColorStop(0.0, s.gTop);
+            g.addColorStop(0.45, '#e0f2fe'); // Garis pantulan matahari di kaca jendela
+            g.addColorStop(0.55, s.gTop);
+            g.addColorStop(1.0, s.gBot);
+            ctx.fillStyle = g;
+            ctx.fillRect(x, y, w, h);
+
+            // Bingkai palang tengah jendela
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.fillRect(x + w * 0.48, y, 2, h);
+
+            // Emissive malam: hampir semua jendela menyala terang & hangat (88% nyala, 12% redup lembut)
+            const litRnd = (r * 17 + col * 31 + styleIdx * 13) % 10;
+            if (litRnd < 7) {
+              ectx.fillStyle = litRnd % 2 === 0 ? s.emitA : s.emitB;
+              ectx.fillRect(x + 1, y + 1, w - 2, h - 2);
+            } else {
+              ectx.fillStyle = '#334155';
+              ectx.fillRect(x + 1, y + 1, w - 2, h - 2);
+            }
+          }
+        }
+
+        const diffTex = new THREE.CanvasTexture(cDiff);
+        diffTex.wrapS = THREE.RepeatWrapping; diffTex.wrapT = THREE.RepeatWrapping; diffTex.anisotropy = maxAniso;
+        const emitTex = new THREE.CanvasTexture(cEmit);
+        emitTex.wrapS = THREE.RepeatWrapping; emitTex.wrapT = THREE.RepeatWrapping; emitTex.anisotropy = maxAniso;
+        return { diffTex, emitTex };
+      }
+
+      // Tekstur PAPAN NEON NAMA GEDUNG (Menyala terang di malam hari!)
+      function makeNeonSignTexture(label, neonHex) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, 512, 128);
+        const cssCol = '#' + neonHex.toString(16).padStart(6, '0');
+        ctx.strokeStyle = cssCol;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(10, 10, 492, 108);
+        ctx.fillStyle = cssCol;
+        ctx.shadowColor = cssCol;
+        ctx.shadowBlur = 18;
+        ctx.font = '900 40px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, 256, 78);
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeRoadTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 1024;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#20242c'; ctx.fillRect(0, 0, 1024, 1024);
+
+        const aoL = ctx.createLinearGradient(0, 0, 68, 0);
+        aoL.addColorStop(0, 'rgba(0,0,0,0.88)'); aoL.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aoL; ctx.fillRect(0, 0, 68, 1024);
+        const aoR = ctx.createLinearGradient(956, 0, 1024, 0);
+        aoR.addColorStop(0, 'rgba(0,0,0,0)'); aoR.addColorStop(1, 'rgba(0,0,0,0.88)');
+        ctx.fillStyle = aoR; ctx.fillRect(956, 0, 68, 1024);
+
+        ctx.fillStyle = 'rgba(8, 10, 14, 0.42)';
+        [120, 195, 355, 430, 595, 670, 830, 905].forEach((tx) => ctx.fillRect(tx, 0, 26, 1024));
+
+        for (let i = 0; i < 24000; i++) {
+          const v = 22 + Math.random() * 34;
+          ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
+          ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
+        }
+
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(30, 0, 14, 1024); ctx.fillRect(980, 0, 14, 1024);
+        ctx.fillStyle = '#f8fafc';
+        [270, 506, 742].forEach((lx) => {
+          for (let y = 0; y < 1024; y += 128) ctx.fillRect(lx, y, 12, 62);
+        });
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 24); tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeConcreteTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#8b95a5'; ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 6500; i++) {
+          const v = 105 + Math.random() * 48;
+          ctx.fillStyle = `rgba(${v},${v},${v + 4},0.48)`;
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+        }
+        ctx.strokeStyle = 'rgba(15,23,42,0.75)'; ctx.lineWidth = 6;
+        for (let y = 0; y < 512; y += 64) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeCurbTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 512;
+        const ctx = c.getContext('2d');
+        for (let y = 0; y < 512; y += 64) {
+          ctx.fillStyle = (y / 64) % 2 === 0 ? '#f8fafc' : '#111827';
+          ctx.fillRect(0, y, 256, 64);
+          ctx.fillStyle = '#020617'; ctx.fillRect(0, y, 256, 4);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 64); tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeStorefrontTexture(brand) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(28, 96, 456, 146);
+        ctx.fillStyle = '#f8fafc';
+        for (let sx = 44; sx < 460; sx += 56) {
+          ctx.fillRect(sx, 128, 36, 100);
+          ctx.fillStyle = (sx % 112 === 44) ? '#ef4444' : '#3b82f6';
+          ctx.fillRect(sx + 4, 140, 28, 12);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(sx + 4, 164, 28, 12);
+          ctx.fillStyle = '#f8fafc';
+        }
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.35)'; ctx.fillRect(206, 98, 100, 144);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6; ctx.strokeRect(206, 98, 100, 144);
+        const aoCanopy = ctx.createLinearGradient(0, 88, 0, 118);
+        aoCanopy.addColorStop(0, 'rgba(0,0,0,0.75)'); aoCanopy.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aoCanopy; ctx.fillRect(0, 88, 512, 30);
+
+        if (brand === 'indomaret') {
+          ctx.fillStyle = '#1d4ed8'; ctx.fillRect(0, 0, 512, 54);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(0, 54, 512, 16);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 70, 512, 18);
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 42px Arial'; ctx.textAlign = 'center';
+          ctx.fillText('Indomaret', 256, 42);
+        } else {
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, 512, 54);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(0, 54, 512, 16);
+          ctx.fillStyle = '#1d4ed8'; ctx.fillRect(0, 70, 512, 18);
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 42px Arial'; ctx.textAlign = 'center';
+          ctx.fillText('Alfamart', 256, 42);
+        }
+        const tex = new THREE.CanvasTexture(c); tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeBillboardTexture(ad) {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 1024, 512);
+        grad.addColorStop(0, ad.bg); grad.addColorStop(1, '#090d16');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 512);
+        ctx.strokeStyle = ad.accent; ctx.lineWidth = 18; ctx.strokeRect(20, 20, 984, 472);
+        ctx.fillStyle = ad.accent; ctx.fillRect(54, 66, 220, 16);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 68px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(ad.title, 512, 245);
+        ctx.fillStyle = ad.accent; ctx.font = '700 36px Arial';
+        ctx.fillText(ad.sub, 512, 340);
+        const tex = new THREE.CanvasTexture(c); tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makeHighwaySignTexture(topText, subText, isFinish) {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 320;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = isFinish ? '#b91c1c' : '#047857';
+        ctx.fillRect(0, 0, 1024, 320);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 14; ctx.strokeRect(14, 14, 996, 292);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 66px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(topText, 512, 142);
+        ctx.fillStyle = '#fef08a'; ctx.font = '700 40px Arial';
+        ctx.fillText(subText, 512, 238);
+        const tex = new THREE.CanvasTexture(c); tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function makePlateTexture(text) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 96;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 256, 96);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 248, 88);
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 44px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(text, 128, 64);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const roadTex = makeRoadTexture();
+      const concreteTex = makeConcreteTexture();
+      const curbTex = makeCurbTexture();
+      const indoTex = makeStorefrontTexture('indomaret');
+      const alfaTex = makeStorefrontTexture('alfamart');
+      const billboardTextures = BILLBOARD_ADS.map(makeBillboardTexture);
+      const plateTex = makePlateTexture('B 2026 VIR');
+
+      // 5 Material gedung kaca berjendela penuh (semua sisi) dengan pantulan siang + lampu jendela malam!
+      const buildingMaterials = [0, 1, 2, 3, 4].map((idx) => {
+        const pair = makeBuildingWindowTextures(idx);
+        return applyRimEdgeShader(new THREE.MeshStandardMaterial({
+          map: pair.diffTex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap: pair.emitTex,
+          emissiveIntensity: 0.08,
+          roughness: 0.18,
+          metalness: 0.55,
+          envMapIntensity: 1.85
+        }), 0.72);
+      });
+
+      // Material Neon Semua Gedung (menyala terang saat malam hari!)
+      const neonStripMaterials = NEON_COLORS.map((hex) => new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        emissive: new THREE.Color(hex),
+        emissiveIntensity: 0.05,
+        roughness: 0.2,
+        metalness: 0.5
+      }));
+
+      const neonSignMaterials = BUILDING_NEON_NAMES.map((name, i) => {
+        const hex = NEON_COLORS[i % NEON_COLORS.length];
+        const tex = makeNeonSignTexture(name, hex);
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap: tex,
+          emissiveIntensity: 0.05,
+          roughness: 0.25,
+          metalness: 0.2
+        });
+      });
+
+      const shopMaterials = {
+        indomaret: applyRimEdgeShader(new THREE.MeshStandardMaterial({
+          map: indoTex, emissive: new THREE.Color(0xffffff), emissiveMap: indoTex, emissiveIntensity: 0.05, roughness: 0.4
+        }), 0.6),
+        alfamart: applyRimEdgeShader(new THREE.MeshStandardMaterial({
+          map: alfaTex, emissive: new THREE.Color(0xffffff), emissiveMap: alfaTex, emissiveIntensity: 0.05, roughness: 0.4
+        }), 0.6)
+      };
+
+      // =====================================================
+      // 5. MATERIAL PBR KROM vs KARAT, JALAN BASAH, PANTULAN MATAHARI & KABUT
+      // =====================================================
+      const chromeMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        metalness: 0.98,
+        roughness: 0.04,
+        envMapIntensity: 2.5
+      }), 1.45);
+
+      const rustMat = new THREE.MeshStandardMaterial({
+        map: rustTex,
+        color: 0xc27852,
+        metalness: 0.14,
+        roughness: 0.95,
+        envMapIntensity: 0.16
+      });
+
+      const creviceDarkMat = new THREE.MeshStandardMaterial({
+        color: 0x05070c,
+        roughness: 0.98,
+        metalness: 0.05,
+        envMapIntensity: 0.05
+      });
+
+      // Jalan Aspal Utama
+      const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.65, metalness: 0.16, envMapIntensity: 0.85 });
+      const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH, 500), roadMat);
+      roadMesh.rotation.x = -Math.PI / 2;
+      roadMesh.position.set(0, 0, -190);
+      roadMesh.receiveShadow = true;
+      scene.add(roadMesh);
+
+      // Lapisan PANTULAN MATAHARI DI ASPAL SIANG HARI (kilau mengikuti matahari!)
+      const sunRoadGlareMat = new THREE.MeshBasicMaterial({
+        map: sunRoadGlareTex,
+        color: 0xfff3b0,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sunRoadGlareMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 420), sunRoadGlareMat);
+      sunRoadGlareMesh.rotation.x = -Math.PI / 2;
+      sunRoadGlareMesh.position.set(2.4, 0.016, -185);
+      scene.add(sunRoadGlareMesh);
+
+      // Lapisan JALANAN BASAH & PANTULAN GENANGAN SAAT HUJAN
+      const wetRoadOverlayMat = new THREE.MeshBasicMaterial({
+        map: wetPuddleTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const wetRoadOverlayMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH - 0.6, 500), wetRoadOverlayMat);
+      wetRoadOverlayMesh.rotation.x = -Math.PI / 2;
+      wetRoadOverlayMesh.position.set(0, 0.02, -190);
+      scene.add(wetRoadOverlayMesh);
+
+      // Lapisan KABUT KOTA MELAYANG SAAT HUJAN
+      const mistPlanes = [];
+      const mistMat = new THREE.MeshBasicMaterial({
+        map: mistTex,
+        color: 0xcbd5e1,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      for (let i = 0; i < 12; i++) {
+        const mp = new THREE.Mesh(new THREE.PlaneGeometry(85, 28), mistMat);
+        mp.position.set((i % 2 === 0 ? -1 : 1) * (10 + Math.random() * 26), 12 + Math.random() * 16, -30 - i * 32);
+        scene.add(mp);
+        mistPlanes.push({ mesh: mp, drift: (i % 2 === 0 ? 1 : -1) * (2.2 + Math.random() * 1.8) });
+      }
+
+      const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, envMapIntensity: 0.35 });
+      const curbMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.72 }), 0.7);
+
+      [-1, 1].forEach((side) => {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 500), curbMat);
+        curb.position.set(side * (ROAD_WIDTH / 2 + 0.31), 0.18, -190);
+        curb.receiveShadow = true;
+        scene.add(curb);
+
+        const guardRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 500), chromeMat);
+        guardRail.position.set(side * (ROAD_WIDTH / 2 + 0.85), 0.72, -190);
+        scene.add(guardRail);
+
+        const walk = new THREE.Mesh(new THREE.PlaneGeometry(48, 500), sidewalkMat);
+        walk.rotation.x = -Math.PI / 2;
+        walk.position.set(side * (ROAD_WIDTH / 2 + 24.6), 0.04, -190);
+        walk.receiveShadow = true;
+        scene.add(walk);
+      });
+
+      // JALAN LAYANG (FLYOVER) KONTINU + KOLONG GELAP + TIANG BERKARAT
+      const concreteMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.85 }), 0.45);
+      const flyoverDeckMat = new THREE.MeshStandardMaterial({ color: 0x2b3442, roughness: 0.75 });
+      const railMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.55, roughness: 0.3 }), 0.9);
+
+      const sideFlyoverDeck = new THREE.Mesh(new THREE.BoxGeometry(11.0, 1.2, 500), flyoverDeckMat);
+      sideFlyoverDeck.position.set(14.8, 9.4, -190);
+      sideFlyoverDeck.castShadow = true;
+      scene.add(sideFlyoverDeck);
+
+      const flyoverUndersideAO = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 500), creviceDarkMat);
+      flyoverUndersideAO.rotation.x = Math.PI / 2;
+      flyoverUndersideAO.position.set(14.8, 8.78, -190);
+      scene.add(flyoverUndersideAO);
+
+      [9.4, 20.2].forEach((rx) => {
+        const barrier = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.15, 500), concreteMat);
+        barrier.position.set(rx, 10.4, -190);
+        scene.add(barrier);
+      });
+
+      const pillars = [];
+      const streetLights = [];
+      const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      for (let i = 0; i < 16; i++) {
+        const z = 30 - i * 31;
+        const pGroup = new THREE.Group();
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 9.2, 12), concreteMat);
+        pillar.position.set(14.8, 4.6, 0); pillar.castShadow = true; pGroup.add(pillar);
+
+        const rustCollar = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.16, 0.65, 12), rustMat);
+        rustCollar.position.set(14.8, 7.85, 0); pGroup.add(rustCollar);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.1, 2.3), concreteMat);
+        cap.position.set(14.8, 8.6, 0); pGroup.add(cap);
+
+        const pillarAO = createContactShadow(4.2, 4.2);
+        pillarAO.position.set(14.8, 0.05, 0); pGroup.add(pillarAO);
+
+        [-1, 1].forEach((s) => {
+          const rustPost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.18), rustMat);
+          rustPost.position.set(s * (ROAD_WIDTH / 2 + 0.92), 0.42, 0);
+          pGroup.add(rustPost);
+        });
+
+        pGroup.position.z = z;
+        scene.add(pGroup);
+        pillars.push(pGroup);
+
+        const lGroup = new THREE.Group();
+        const poleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.9, 8), rustMat);
+        poleBase.position.set(-ROAD_WIDTH / 2 - 1.15, 0.45, 0); lGroup.add(poleBase);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), chromeMat);
+        pole.position.set(-ROAD_WIDTH / 2 - 1.15, 4.2, 0); lGroup.add(pole);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 0.14), chromeMat);
+        arm.position.set(-ROAD_WIDTH / 2, 7.5, 0); lGroup.add(arm);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.16, 0.35), lampBulbMat);
+        bulb.position.set(-ROAD_WIDTH / 2 + 0.9, 7.4, 0); lGroup.add(bulb);
+        lGroup.position.z = z;
+        scene.add(lGroup);
+        streetLights.push(lGroup);
+      }
+
+      const flyoverTraffic = [];
+      const fColors = [0xef4444, 0xf8fafc, 0x3b82f6, 0xf59e0b, 0x10b981, 0x1e293b];
+      for (let i = 0; i < 10; i++) {
+        const fg = new THREE.Group();
+        const isMoto = i % 3 === 0;
+        if (isMoto) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 1.9), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: fColors[i % fColors.length] }), 0.9));
+          b.position.y = 0.6; fg.add(b);
+        } else {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.0, 4.3), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: fColors[i % fColors.length], roughness: 0.3 }), 0.9));
+          b.position.y = 0.55; fg.add(b);
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.65, 2.1), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+          cab.position.y = 1.25; fg.add(cab);
+        }
+        fg.position.set(i % 2 === 0 ? 12.2 : 17.2, 10.0, -i * 46);
+        scene.add(fg);
+        flyoverTraffic.push({ mesh: fg, speed: i % 2 === 0 ? 22 : -19 });
+      }
+
+      // GEDUNG BERJENDELA PENUH + LAMPU NEON DI SEMUA GEDUNG + POHON + TOKO + WARUNG TERPAL
+      const buildings = [];
+      const swayingTrees = [];
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.92 });
+      const leafMat1 = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 }), 0.6);
+      const leafMat2 = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 }), 0.6);
+
+      function createRealisticTree(xPos, zPos) {
+        const tGroup = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 3.3, 8), trunkMat);
+        trunk.position.y = 1.65; trunk.castShadow = true; tGroup.add(trunk);
+
+        const treeAO = createContactShadow(2.6, 2.6);
+        treeAO.position.y = 0.06; tGroup.add(treeAO);
+
+        const crown = new THREE.Group();
+        crown.position.y = 3.2;
+        const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.55, 9, 8), leafMat1);
+        c1.position.set(0, 1.0, 0); c1.scale.set(1.15, 0.9, 1.15); c1.castShadow = true; crown.add(c1);
+        const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 7), leafMat2);
+        c2.position.set(0.85, 0.45, 0.4); crown.add(c2);
+        const c3 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 7), leafMat2);
+        c3.position.set(-0.8, 0.55, -0.35); crown.add(c3);
+
+        tGroup.add(crown);
+        tGroup.position.set(xPos, 0, zPos);
+        swayingTrees.push({ crown, phase: Math.random() * Math.PI * 2 });
+        return tGroup;
+      }
+
+      function createTarpStall(zPos, idx) {
+        const g = new THREE.Group();
+        const tMat = idx % 2 === 0 ? tarpOrangeMat : tarpBlueMat;
+        [[-2.2, -3.2], [2.2, -3.2], [-2.2, 3.2], [2.2, 3.2]].forEach(([px, pz]) => {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.1, 6), rustMat);
+          p.position.set(px, 1.55, pz); g.add(p);
+        });
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 7.2), tMat);
+        roof.position.set(0, 3.15, 0); roof.rotation.z = -0.14; roof.castShadow = true; g.add(roof);
+        const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.4, 7.0), tMat);
+        sideWall.position.set(-2.3, 1.8, 0); g.add(sideWall);
+        const stallAO = createContactShadow(5.6, 7.6);
+        stallAO.position.y = 0.06; g.add(stallAO);
+        g.position.set(-(ROAD_WIDTH / 2 + 4.4), 0, zPos);
+        return g;
+      }
+
+      function createBuildingOrShop(side, zPos, index) {
+        const g = new THREE.Group();
+        const isMiniMarket = side < 0 && index % 5 === 1;
+        const isTarpStall = side < 0 && index % 5 === 3;
+        const neonMat = neonStripMaterials[index % neonStripMaterials.length];
+        const neonSignMat = neonSignMaterials[index % neonSignMaterials.length];
+
+        if (isMiniMarket) {
+          const isIndo = index % 10 === 1;
+          const shopMat = isIndo ? shopMaterials.indomaret : shopMaterials.alfamart;
+          const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
+          const mats = [wallMat, wallMat, wallMat, wallMat, shopMat, wallMat];
+          const shop = new THREE.Mesh(new THREE.BoxGeometry(11.5, 5.2, 9.5), mats);
+          shop.position.y = 2.6; shop.rotation.y = Math.PI / 2; shop.castShadow = true; g.add(shop);
+
+          // Strip lampu neon atap minimarket nyala saat malam
+          const shopNeon = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 11.7), neonMat);
+          shopNeon.position.set(4.85, 5.25, 0);
+          g.add(shopNeon);
+
+          const park = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 }));
+          park.rotation.x = -Math.PI / 2; park.position.set(7.2, 0.08, 0); g.add(park);
+          g.position.set(-(ROAD_WIDTH / 2 + 10.5), 0, zPos);
+        } else {
+          const w = 11.5 + (index % 4) * 2.5;
+          const d = 11.5 + ((index + 1) % 3) * 2.6;
+          const h = 22 + (index % 6) * 8.2;
+          const bMat = buildingMaterials[index % buildingMaterials.length];
+
+          // Gedung dengan JENDELA MUNCUL DI SEMUA SISI!
+          const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat);
+          box.position.y = h / 2; box.castShadow = true; g.add(box);
+
+          // Lobi dasar dengan jendela terang
+          const podium = new THREE.Mesh(new THREE.BoxGeometry(w + 1.0, 3.8, d + 1.0), bMat);
+          podium.position.y = 1.9; g.add(podium);
+
+          // --- LAMPU NEON DI SEMUA GEDUNG (ATAP + SUDUT VERTIKAL + PAPAN NAMA NEON) ---
+          const roadFaceX = side > 0 ? -(w / 2 + 0.16) : (w / 2 + 0.16);
+
+          // 1. Bingkai Neon Keliling Atap Gedung
+          const crownNeon = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, 0.42, d + 0.45), neonMat);
+          crownNeon.position.y = h - 0.35;
+          g.add(crownNeon);
+
+          // 2. Strip Neon Tengah Gedung
+          const midNeon = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.28, d + 0.35), neonMat);
+          midNeon.position.y = h * 0.55;
+          g.add(midNeon);
+
+          // 3. Garis Neon Vertikal di Sudut Depan Menghadap Jalan Raya
+          const vertNeon = new THREE.Mesh(new THREE.BoxGeometry(0.32, h - 4.0, 0.32), neonMat);
+          vertNeon.position.set(roadFaceX, h * 0.5 + 1.8, d / 2 + 0.12);
+          g.add(vertNeon);
+
+          // 4. Papan Neon Nama Gedung Menghadap Jalan & Pengendara
+          const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 8.2), neonSignMat);
+          signBoard.position.set(roadFaceX, h - 2.6, 0);
+          g.add(signBoard);
+
+          const frontSign = new THREE.Mesh(new THREE.BoxGeometry(7.6, 2.0, 0.28), neonSignMat);
+          frontSign.position.set(0, h - 2.5, d / 2 + 0.18);
+          g.add(frontSign);
+
+          // Atap & lampu merah menara
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 0.55, 2.4, d * 0.55), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+          roof.position.y = h + 1.2; g.add(roof);
+          const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+          beacon.position.y = h + 3.1; g.add(beacon);
+
+          const treeX = side > 0 ? -w / 2 - 2.4 : w / 2 + 2.4;
+          g.add(createRealisticTree(treeX, 0));
+
+          const offsetX = side > 0 ? ROAD_WIDTH / 2 + 19.5 + w / 2 : -(ROAD_WIDTH / 2 + 7.5 + w / 2);
+          g.position.set(offsetX, 0, zPos);
+
+          if (isTarpStall) {
+            const stall = createTarpStall(0, index);
+            stall.position.x = (ROAD_WIDTH / 2 + 7.5 + w / 2) - (ROAD_WIDTH / 2 + 4.4);
+            g.add(stall);
+          }
+        }
+
+        scene.add(g);
+        return g;
+      }
+
+      for (let i = 0; i < 24; i++) {
+        const z = 42 - i * 20;
+        buildings.push(createBuildingOrShop(-1, z, i));
+        buildings.push(createBuildingOrShop(1, z - 9, i + 3));
+      }
+
+      const billboards = [];
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const bGroup = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 10.5, 10), rustMat);
+        pole.position.y = 5.25; bGroup.add(pole);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(9.7, 4.9, 0.45), chromeMat);
+        frame.position.y = 11.0; bGroup.add(frame);
+        const face = new THREE.Mesh(
+          new THREE.PlaneGeometry(9.2, 4.5),
+          new THREE.MeshBasicMaterial({ map: billboardTextures[i % billboardTextures.length] })
+        );
+        face.position.set(0, 11.0, 0.25); bGroup.add(face);
+        bGroup.position.set(side * (ROAD_WIDTH / 2 + 4.8), 0, -45 - i * 76);
+        bGroup.rotation.y = side > 0 ? -0.24 : 0.24;
+        scene.add(bGroup);
+        billboards.push(bGroup);
+      }
+
+      const landmarks = [];
+
+      function createGantrySign(topText, subText, worldDist, isFinish) {
+        const g = new THREE.Group();
+        const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 9.2, 10), railMat);
+        pL.position.set(-ROAD_WIDTH / 2 - 0.8, 4.6, 0); g.add(pL);
+        const pR = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 9.2, 10), railMat);
+        pR.position.set(ROAD_WIDTH / 2 + 0.8, 4.6, 0); g.add(pR);
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH + 2.4, 0.5, 0.5), chromeMat);
+        beam.position.set(0, 8.9, 0); g.add(beam);
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(11.8, 3.3, 0.32),
+          new THREE.MeshBasicMaterial({ map: makeHighwaySignTexture(topText, subText, isFinish) })
+        );
+        board.position.set(0, 7.6, 0.2); g.add(board);
+
+        if (isFinish) {
+          const checkCanvas = document.createElement('canvas');
+          checkCanvas.width = 512; checkCanvas.height = 128;
+          const ctx = checkCanvas.getContext('2d');
+          for (let x = 0; x < 16; x++) {
+            for (let y = 0; y < 4; y++) {
+              ctx.fillStyle = (x + y) % 2 === 0 ? '#ffffff' : '#0f172a';
+              ctx.fillRect(x * 32, y * 32, 32, 32);
+            }
+          }
+          const strip = new THREE.Mesh(
+            new THREE.PlaneGeometry(ROAD_WIDTH, 3.6),
+            new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(checkCanvas) })
+          );
+          strip.rotation.x = -Math.PI / 2; strip.position.set(0, 0.06, 0); g.add(strip);
+        }
+        scene.add(g);
+        landmarks.push({ mesh: g, worldDist });
+      }
+
+      function createOverpassBridge(worldDist, isPancoran) {
+        const g = new THREE.Group();
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(46, 1.9, 13), concreteMat);
+        bridge.position.set(0, 8.5, 0); bridge.castShadow = true; g.add(bridge);
+
+        const underAO = new THREE.Mesh(new THREE.PlaneGeometry(45, 12.6), creviceDarkMat);
+        underAO.rotation.x = Math.PI / 2; underAO.position.set(0, 7.53, 0); g.add(underAO);
+
+        const girder = new THREE.Mesh(new THREE.BoxGeometry(46, 0.45, 0.45), rustMat);
+        girder.position.set(0, 7.4, 5.8); g.add(girder);
+
+        const railFront = new THREE.Mesh(new THREE.BoxGeometry(46, 1.15, 0.55), railMat);
+        railFront.position.set(0, 9.9, 6.2); g.add(railFront);
+        [-11.8, 11.8].forEach((x) => {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 8.5, 12), concreteMat);
+          col.position.set(x, 4.25, 0); col.castShadow = true; g.add(col);
+          const colAO = createContactShadow(4.5, 4.5);
+          colAO.position.set(x, 0.05, 0); g.add(colAO);
+        });
+
+        if (isPancoran) {
+          const tugu = new THREE.Group();
+          const legMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 }), 0.7);
+          const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, 1.2, 16), legMat);
+          baseRing.position.y = 0.6; tugu.add(baseRing);
+
+          const leg1 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 18, 1.6), legMat);
+          leg1.position.set(-1.5, 9.2, 0); leg1.rotation.z = -0.14; tugu.add(leg1);
+          const leg2 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 18, 1.6), legMat);
+          leg2.position.set(1.5, 9.2, 0); leg2.rotation.z = 0.14; tugu.add(leg2);
+
+          const bronzeMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0x365314, metalness: 0.75, roughness: 0.25 }), 1.2);
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.05, 5.2, 10), bronzeMat);
+          torso.position.set(0.6, 19.8, 0); torso.rotation.z = -0.75; tugu.add(torso);
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 4.6, 8), bronzeMat);
+          arm.position.set(3.2, 21.8, 0); arm.rotation.z = -1.1; tugu.add(arm);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 10), bronzeMat);
+          head.position.set(2.3, 21.4, 0); tugu.add(head);
+
+          tugu.position.set(-15.5, 0, -5); g.add(tugu);
+        }
+        scene.add(g);
+        landmarks.push({ mesh: g, worldDist });
+      }
+
+      ZONES.forEach((z, idx) => {
+        if (idx === 0) createGantrySign('START: TB SIMATUPANG', 'ARAH PASAR MINGGU - MENTENG ATAS', 36, false);
+        else createGantrySign(z.signTop, z.signSub, z.dist, idx === ZONES.length - 1);
+      });
+      createGantrySign('FINISH • MENTENG ATAS', 'SELAMAT SAMPAI TUJUAN!', RACE_LENGTH, true);
+
+      createOverpassBridge(1450, false);
+      createOverpassBridge(2550, true);
+      createOverpassBridge(3950, false);
+      createOverpassBridge(5050, false);
+
+      // =====================================================
+      // 6. MOTOR PEMAIN + CIPRATAN AIR BAN SAAT HUJAN
+      // =====================================================
+      const playerGroup = new THREE.Group();
+      const bikeContainer = new THREE.Group();
+      playerGroup.add(bikeContainer);
+
+      const playerShadow = createContactShadow(1.65, 3.1);
+      playerGroup.add(playerShadow);
+
+      // Partikel cipratan air di belakang ban belakang saat jalanan basah hujan
+      const sprayCount = 48;
+      const sprayGeo = new THREE.BufferGeometry();
+      const sprayPos = new Float32Array(sprayCount * 3);
+      for (let i = 0; i < sprayCount; i++) {
+        sprayPos[i * 3] = (Math.random() - 0.5) * 0.4;
+        sprayPos[i * 3 + 1] = Math.random() * 0.65;
+        sprayPos[i * 3 + 2] = 1.0 + Math.random() * 2.4;
+      }
+      sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+      const sprayMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.14, transparent: true, opacity: 0 });
+      const tireSprayPoints = new THREE.Points(sprayGeo, sprayMat);
+      playerGroup.add(tireSprayPoints);
+
+      let rearWheel = null, frontWheel = null, nitroFlame = null, brakeLightMat = null;
+      let riderTorsoGroup = null;
+
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.92, metalness: 0.05 });
+      const rimSportMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.92, roughness: 0.12, envMapIntensity: 1.9 }), 1.2);
+      const darkMetalMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.38 }), 0.8);
+
+      function createDetailedWheel(radius, width, rimMaterial) {
+        const w = new THREE.Group();
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 20), tireMat);
+        tire.rotation.z = Math.PI / 2; tire.castShadow = true; w.add(tire);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.02, 14), rimMaterial);
+        rim.rotation.z = Math.PI / 2; w.add(rim);
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, 0.04, 14), chromeMat);
+        disc.rotation.z = Math.PI / 2; disc.position.x = width * 0.55; w.add(disc);
+        return w;
+      }
+
+      function buildPlayerBike(type) {
+        while (bikeContainer.children.length > 0) bikeContainer.remove(bikeContainer.children[0]);
+
+        const isSport = type === 'sport';
+        const wheelR = isSport ? 0.42 : 0.35;
+        const rimM = isSport ? rimSportMat : chromeMat;
+
+        rearWheel = createDetailedWheel(wheelR, isSport ? 0.26 : 0.2, rimM);
+        rearWheel.position.set(0, wheelR, 0.86); bikeContainer.add(rearWheel);
+
+        frontWheel = createDetailedWheel(wheelR, isSport ? 0.2 : 0.17, rimM);
+        frontWheel.position.set(0, wheelR, -0.94); bikeContainer.add(frontWheel);
+
+        const engineCavity = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.95), creviceDarkMat);
+        engineCavity.position.set(0, 0.56, 0.02); bikeContainer.add(engineCavity);
+
+        [-0.14, 0.14].forEach((fx) => {
+          const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.92, 10), isSport ? rimSportMat : chromeMat);
+          fork.position.set(fx, 0.78, -0.78); fork.rotation.x = 0.28; bikeContainer.add(fork);
+        });
+
+        const paintMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({
+          color: isSport ? 0xdc2626 : 0x0284c7,
+          metalness: 0.6,
+          roughness: 0.16,
+          envMapIntensity: 1.7
+        }), 1.35);
+
+        if (isSport) {
+          const tank = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.82), paintMat);
+          tank.position.set(0, 0.98, -0.18); tank.castShadow = true; bikeContainer.add(tank);
+          const fairing = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.58, 0.78), paintMat);
+          fairing.position.set(0, 0.94, -0.76); fairing.rotation.x = 0.26; fairing.castShadow = true; bikeContainer.add(fairing);
+          const tail = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.92), paintMat);
+          tail.position.set(0, 0.96, 0.62); tail.rotation.x = 0.16; bikeContainer.add(tail);
+          const screen = new THREE.Mesh(
+            new THREE.BoxGeometry(0.42, 0.32, 0.06),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.58, metalness: 0.9, roughness: 0.08 })
+          );
+          screen.position.set(0, 1.32, -0.84); screen.rotation.x = -0.5; bikeContainer.add(screen);
+        } else {
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.75), creviceDarkMat);
+          deck.position.set(0, 0.44, -0.12); bikeContainer.add(deck);
+          const frontShield = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.78, 0.34), paintMat);
+          frontShield.position.set(0, 0.84, -0.72); frontShield.rotation.x = 0.22; frontShield.castShadow = true; bikeContainer.add(frontShield);
+          const rearBody = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 1.05), paintMat);
+          rearBody.position.set(0, 0.78, 0.46); rearBody.castShadow = true; bikeContainer.add(rearBody);
+        }
+
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.82), new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.9 }));
+        seat.position.set(0, 0.95, 0.28); bikeContainer.add(seat);
+
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.86, 10), chromeMat);
+        bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.18, -0.62); bikeContainer.add(bar);
+
+        [-0.36, 0.36].forEach((mx) => {
+          const mirrorStem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 8), chromeMat);
+          mirrorStem.position.set(mx, 1.28, -0.64); bikeContainer.add(mirrorStem);
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.04), darkMetalMat);
+          mirror.position.set(mx * 1.12, 1.38, -0.64); bikeContainer.add(mirror);
+        });
+
+        const exhaustHeaderRust = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.55, 10), rustMat);
+        exhaustHeaderRust.rotation.x = Math.PI / 2 - 0.14;
+        exhaustHeaderRust.position.set(0.28, 0.44, 0.26); bikeContainer.add(exhaustHeaderRust);
+
+        const exhaustChrome = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.082, 0.72, 14), chromeMat);
+        exhaustChrome.rotation.x = Math.PI / 2 - 0.14;
+        exhaustChrome.position.set(0.31, 0.56, 0.82); bikeContainer.add(exhaustChrome);
+
+        const exhaustHole = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.06, 10), creviceDarkMat);
+        exhaustHole.rotation.x = Math.PI / 2 - 0.14;
+        exhaustHole.position.set(0.31, 0.61, 1.17); bikeContainer.add(exhaustHole);
+
+        nitroFlame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.11, 0.95, 10),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
+        );
+        nitroFlame.rotation.x = Math.PI / 2;
+        nitroFlame.position.set(0.31, 0.56, 1.56);
+        nitroFlame.visible = false; bikeContainer.add(nitroFlame);
+
+        brakeLightMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+        const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.06), brakeLightMat);
+        tailLight.position.set(0, 0.96, 1.06); bikeContainer.add(tailLight);
+
+        const rearPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.11), new THREE.MeshBasicMaterial({ map: plateTex }));
+        rearPlate.position.set(0, 0.76, 1.08); bikeContainer.add(rearPlate);
+
+        const jacketMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: isSport ? 0x111827 : 0x14532d, roughness: 0.62 }), 1.25);
+        const stripeMat = new THREE.MeshStandardMaterial({ color: isSport ? 0xef4444 : 0x22c55e, roughness: 0.45 });
+        const jeansMat = applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.82 }), 0.85);
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+        const gloveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.3), jeansMat);
+        pelvis.position.set(0, 1.08, 0.22); bikeContainer.add(pelvis);
+
+        [-0.22, 0.22].forEach((lx) => {
+          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.48, 8), jeansMat);
+          thigh.position.set(lx, 0.92, 0.04); thigh.rotation.x = 1.05; bikeContainer.add(thigh);
+          const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.48, 8), jeansMat);
+          shin.position.set(lx * 1.05, 0.62, -0.02); shin.rotation.x = -0.35; bikeContainer.add(shin);
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, 0.26), shoeMat);
+          shoe.position.set(lx * 1.05, 0.42, 0.02); bikeContainer.add(shoe);
+        });
+
+        riderTorsoGroup = new THREE.Group();
+        riderTorsoGroup.position.set(0, 1.16, 0.2);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.58, 0.28), jacketMat);
+        torso.position.set(0, 0.28, -0.06); torso.castShadow = true; riderTorsoGroup.add(torso);
+
+        const backStripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.03), stripeMat);
+        backStripe.position.set(0, 0.28, 0.09); riderTorsoGroup.add(backStripe);
+
+        [-0.27, 0.27].forEach((ax) => {
+          const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.38, 8), jacketMat);
+          upperArm.position.set(ax, 0.36, -0.24); upperArm.rotation.x = 1.05; upperArm.rotation.z = ax > 0 ? 0.22 : -0.22;
+          riderTorsoGroup.add(upperArm);
+          const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.38, 8), jacketMat);
+          forearm.position.set(ax * 1.25, 0.16, -0.56); forearm.rotation.x = 1.28; forearm.rotation.z = ax > 0 ? -0.18 : 0.18;
+          riderTorsoGroup.add(forearm);
+          const glove = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), gloveMat);
+          glove.position.set(ax * 1.38, 0.05, -0.76); riderTorsoGroup.add(glove);
+        });
+
+        const helmet = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 16, 16),
+          applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: isSport ? 0xf8fafc : 0x16a34a, metalness: 0.42, roughness: 0.14, envMapIntensity: 1.6 }), 1.3)
+        );
+        helmet.position.set(0, 0.72, -0.14); helmet.castShadow = true; riderTorsoGroup.add(helmet);
+
+        const visor = new THREE.Mesh(
+          new THREE.BoxGeometry(0.35, 0.13, 0.22),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.95, roughness: 0.05, envMapIntensity: 2.2 })
+        );
+        visor.position.set(0, 0.73, -0.24); riderTorsoGroup.add(visor);
+
+        riderTorsoGroup.rotation.x = isSport ? 0.38 : 0.18;
+        bikeContainer.add(riderTorsoGroup);
+      }
+
+      const headLightSpot = new THREE.SpotLight(0xfffbeb, 0, 62, 0.56, 0.42, 1);
+      headLightSpot.position.set(0, 1.15, -1.0);
+      headLightSpot.target.position.set(0, 0, -30);
+      playerGroup.add(headLightSpot);
+      playerGroup.add(headLightSpot.target);
+
+      buildPlayerBike('sport');
+      scene.add(playerGroup);
+
+      // =====================================================
+      // 7. LALU LINTAS: MOBIL, BUS, MOTOR & TRUK TERPAL
+      // =====================================================
+      const trafficPool = [];
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, metalness: 0.94, roughness: 0.06, envMapIntensity: 2.1 });
+
+      function createTrafficVehicle(type, idx) {
+        const g = new THREE.Group();
+        const wheels = [];
+        let w = 2.0, l = 4.4, speedKmh = 68;
+
+        function addWheel(x, y, z, r) {
+          const wh = createDetailedWheel(r, 0.22, chromeMat);
+          wh.position.set(x, y, z); g.add(wh); wheels.push(wh);
+        }
+
+        if (type === 'bus') {
+          w = 2.55; l = 9.4; speedKmh = 54;
+          const under = new THREE.Mesh(new THREE.BoxGeometry(w - 0.15, 0.35, l - 0.4), creviceDarkMat);
+          under.position.y = 0.42; g.add(under);
+          const lower = new THREE.Mesh(new THREE.BoxGeometry(w, 1.5, l), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.28, metalness: 0.3 }), 1.1));
+          lower.position.y = 1.15; lower.castShadow = true; g.add(lower);
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(w, 1.55, l), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28 }), 1.0));
+          upper.position.y = 2.65; upper.castShadow = true; g.add(upper);
+          const winStrip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.85, l - 0.6), glassMat);
+          winStrip.position.y = 2.45; g.add(winStrip);
+          const bump = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.24, 0.2), chromeMat);
+          bump.position.set(0, 0.56, l / 2 + 0.06); g.add(bump);
+          [-w / 2, w / 2].forEach((wx) => { addWheel(wx, 0.5, -2.9, 0.5); addWheel(wx, 0.5, 2.9, 0.5); });
+
+        } else if (type === 'tarpTruck') {
+          w = 2.42; l = 7.4; speedKmh = 50;
+          const tarpMat = [tarpOrangeMat, tarpBlueMat, tarpGreenMat][idx % 3];
+          const chassisAO = new THREE.Mesh(new THREE.BoxGeometry(w - 0.25, 0.38, l - 0.6), creviceDarkMat);
+          chassisAO.position.set(0, 0.56, 0.2); g.add(chassisAO);
+          const rustBed = new THREE.Mesh(new THREE.BoxGeometry(w, 0.92, 5.1), rustMat);
+          rustBed.position.set(0, 1.18, 0.95); rustBed.castShadow = true; g.add(rustBed);
+          const tarpCore = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 1.55, 5.15), tarpMat);
+          tarpCore.position.set(0, 2.38, 0.95); tarpCore.castShadow = true; g.add(tarpCore);
+          const tarpArch = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.52, w * 0.52, 5.14, 12, 1, false, 0, Math.PI), tarpMat);
+          tarpArch.rotation.z = Math.PI / 2; tarpArch.rotation.y = Math.PI / 2;
+          tarpArch.scale.set(1, 0.52, 1); tarpArch.position.set(0, 3.12, 0.95); g.add(tarpArch);
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.9, 1.9), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.38 }), 1.1));
+          cab.position.set(0, 1.44, -2.55); cab.castShadow = true; g.add(cab);
+          const wind = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.72, 0.1), glassMat);
+          wind.position.set(0, 1.84, -3.48); g.add(wind);
+          const rearChromeBumper = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.22, 0.2), chromeMat);
+          rearChromeBumper.position.set(0, 0.62, 3.55); g.add(rearChromeBumper);
+          [-1.08, 1.08].forEach((wx) => { addWheel(wx, 0.45, -2.2, 0.45); addWheel(wx, 0.45, 2.15, 0.45); });
+
+        } else if (type === 'moto') {
+          w = 0.85; l = 2.1; speedKmh = 76 + Math.random() * 24;
+          const mCol = [0x16a34a, 0x1e293b, 0xdc2626, 0x2563eb][Math.floor(Math.random() * 4)];
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.55, 1.65), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: mCol, roughness: 0.28, metalness: 0.42 }), 1.2));
+          body.position.y = 0.72; body.castShadow = true; g.add(body);
+          const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.3), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: mCol === 0x16a34a ? 0x15803d : 0x334155 }), 1.0));
+          rBody.position.set(0, 1.32, 0.12); g.add(rBody);
+          const rHelm = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: mCol === 0x16a34a ? 0x22c55e : 0xf8fafc, roughness: 0.2 }), 1.1));
+          rHelm.position.set(0, 1.76, 0.04); g.add(rHelm);
+          addWheel(0, 0.35, -0.72, 0.35); addWheel(0, 0.35, 0.72, 0.35);
+
+        } else {
+          const colors = [0xf8fafc, 0x1e293b, 0x94a3b8, 0xb91c1c, 0x1d4ed8, 0x334155];
+          const col = colors[Math.floor(Math.random() * colors.length)];
+          w = 1.98; l = 4.4; speedKmh = 64 + Math.random() * 26;
+          const under = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 0.25, l - 0.3), creviceDarkMat);
+          under.position.y = 0.3; g.add(under);
+          const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.82, l), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: col, metalness: 0.58, roughness: 0.18, envMapIntensity: 1.65 }), 1.25));
+          base.position.y = 0.74; base.castShadow = true; g.add(base);
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.84, 0.64, l * 0.54), glassMat);
+          cabin.position.set(0, 1.42, 0.15); cabin.castShadow = true; g.add(cabin);
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 0.08, l * 0.48), applyRimEdgeShader(new THREE.MeshStandardMaterial({ color: col, metalness: 0.52, roughness: 0.18 }), 1.1));
+          roof.position.set(0, 1.76, 0.15); g.add(roof);
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 0.08, 0.06), chromeMat);
+          trim.position.set(0, 0.88, l / 2 + 0.03); g.add(trim);
+          [-0.95, 0.95].forEach((wx) => { addWheel(wx, 0.36, -1.35, 0.36); addWheel(wx, 0.36, 1.35, 0.36); });
+        }
+
+        g.add(createContactShadow(w * 1.42, l * 1.18));
+
+        const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+        if (type === 'moto') {
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.06), tlMat);
+          tl.position.set(0, 0.88, l / 2 - 0.18); g.add(tl);
+        } else {
+          [-w * 0.34, w * 0.34].forEach((tx) => {
+            const tl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), tlMat);
+            tl.position.set(tx, 0.88, l / 2 + 0.02); g.add(tl);
+          });
+          const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.16), new THREE.MeshBasicMaterial({ map: plateTex }));
+          plate.position.set(0, 0.66, l / 2 + 0.04); g.add(plate);
+        }
+
+        scene.add(g);
+        return { mesh: g, wheels, w, l, speedKmh, laneIdx: 0, passedNear: false, whooshed: false };
+      }
+
+      const trafficTypes = ['car', 'tarpTruck', 'moto', 'bus', 'car', 'tarpTruck', 'moto', 'car', 'tarpTruck', 'bus', 'car', 'moto'];
+      for (let i = 0; i < trafficTypes.length; i++) {
+        const v = createTrafficVehicle(trafficTypes[i], i);
+        v.laneIdx = i % LANES.length;
+        v.mesh.position.set(LANES[v.laneIdx], 0, -68 - i * 38);
+        trafficPool.push(v);
+      }
+
+      // =====================================================
+      // 8. PARTIKEL HUJAN 3D DERAS
+      // =====================================================
+      const rainCount = 1350;
+      const rainGeo = new THREE.BufferGeometry();
+      const rainPositions = new Float32Array(rainCount * 3);
+      for (let i = 0; i < rainCount; i++) {
+        rainPositions[i * 3] = (Math.random() - 0.5) * 48;
+        rainPositions[i * 3 + 1] = Math.random() * 24;
+        rainPositions[i * 3 + 2] = -Math.random() * 78 + 12;
+      }
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+      const rainMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.17, transparent: true, opacity: 0 });
+      scene.add(new THREE.Points(rainGeo, rainMat));
+
+      // =====================================================
+      // 9. STATE GAME & INPUT KONTROL
+      // =====================================================
+      const input = { left: false, right: false, gas: false, brake: false, nitro: false, tiltX: 0 };
+      let tiltEnabled = false, camModeFar = false, weatherMode = 0;
+
+      let gameState = 'menu';
+      let distance = 0, speedKmh = 0, maxSpeedKmh = 0, score = 0, nitro = 100;
+      let elapsedTime = 0, playerX = 0, weatherClock = 0, bannerTimer = 0, invulnTimer = 0;
+      let currentZoneIdx = 0;
+
+      const zoneNameEl = document.getElementById('zoneName');
+      const progressBarEl = document.getElementById('progressBar');
+      const distLabelEl = document.getElementById('distLabel');
+      const weatherLabelEl = document.getElementById('weatherLabel');
+      const speedValEl = document.getElementById('speedVal');
+      const gearBadgeEl = document.getElementById('gearBadge');
+      const rpmBarEl = document.getElementById('rpmBar');
+      const nitroBarEl = document.getElementById('nitroBar');
+      const scoreValEl = document.getElementById('scoreVal');
+      const timeValEl = document.getElementById('timeVal');
+      const midBannerEl = document.getElementById('midBanner');
+      const fxOverlayEl = document.getElementById('fxOverlay');
+      const startOverlay = document.getElementById('startOverlay');
+      const endOverlay = document.getElementById('endOverlay');
+
+      const pickSport = document.getElementById('pickSport');
+      const pickMatic = document.getElementById('pickMatic');
+      pickSport.addEventListener('click', () => {
+        selectedBikeType = 'sport';
+        pickSport.classList.add('selected'); pickMatic.classList.remove('selected');
+        buildPlayerBike('sport');
+      });
+      pickMatic.addEventListener('click', () => {
+        selectedBikeType = 'matic';
+        pickMatic.classList.add('selected'); pickSport.classList.remove('selected');
+        buildPlayerBike('matic');
+      });
+
+      function showBanner(text, color) {
+        midBannerEl.textContent = text;
+        midBannerEl.style.background = color || 'rgba(16, 185, 129, 0.92)';
+        midBannerEl.style.opacity = '1';
+        bannerTimer = 1.6;
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function bindHoldButton(elId, key) {
+        const el = document.getElementById(elId);
+        const setVal = (v) => { input[key] = v; el.classList.toggle('pressed', v); };
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); setVal(true); }, { passive: false });
+        el.addEventListener('touchend', (e) => { e.preventDefault(); setVal(false); }, { passive: false });
+        el.addEventListener('touchcancel', () => setVal(false));
+        el.addEventListener('mousedown', () => setVal(true));
+        el.addEventListener('mouseup', () => setVal(false));
+        el.addEventListener('mouseleave', () => setVal(false));
+      }
+
+      bindHoldButton('btnLeft', 'left');
+      bindHoldButton('btnRight', 'right');
+      bindHoldButton('btnGas', 'gas');
+      bindHoldButton('btnBrake', 'brake');
+      bindHoldButton('btnNitro', 'nitro');
+
+      document.getElementById('btnHorn').addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); playHorn(); }, { passive: false });
+      document.getElementById('btnHorn').addEventListener('mousedown', () => { initAudio(); playHorn(); });
+
+      const tiltBtn = document.getElementById('tiltBtn');
+      tiltBtn.addEventListener('click', () => {
+        tiltEnabled = !tiltEnabled;
+        tiltBtn.textContent = tiltEnabled ? '📱 Miring: ON' : '📱 Miring: OFF';
+        tiltBtn.classList.toggle('active', tiltEnabled);
+      });
+
+      window.addEventListener('deviceorientation', (e) => {
+        if (!tiltEnabled || e.beta === null) return;
+        const raw = Math.max(-24, Math.min(24, e.beta));
+        input.tiltX = Math.abs(raw) < 2.8 ? 0 : raw / 24;
+      });
+
+      const camBtn = document.getElementById('camBtn');
+      camBtn.addEventListener('click', () => {
+        camModeFar = !camModeFar;
+        camBtn.textContent = camModeFar ? '🎥 Cam: Jauh' : '🎥 Cam: Dekat';
+      });
+
+      const weatherBtn = document.getElementById('weatherBtn');
+      const weatherNames = ['🌦️ Cuaca: Auto', '☀️ Cuaca: Siang', '🌇 Cuaca: Sore', '🌙 Cuaca: Malam', '🌧️ Cuaca: Hujan'];
+      weatherBtn.addEventListener('click', () => {
+        weatherMode = (weatherMode + 1) % weatherNames.length;
+        weatherBtn.textContent = weatherNames[weatherMode];
+      });
+
+      const bgmBtn = document.getElementById('bgmBtn');
+      bgmBtn.addEventListener('click', () => {
+        bgmEnabled = !bgmEnabled;
+        bgmBtn.textContent = bgmEnabled ? '🎵 Musik: ON' : '🎵 Musik: OFF';
+        bgmBtn.classList.toggle('active', bgmEnabled);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
+        if (e.key === 'ArrowUp' || e.key === 'w') input.gas = true;
+        if (e.key === 'ArrowDown' || e.key === 's') input.brake = true;
+        if (e.key === 'Shift' || e.key === ' ') input.nitro = true;
+        if (e.key === 'h') playHorn();
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a') input.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd') input.right = false;
+        if (e.key === 'ArrowUp' || e.key === 'w') input.gas = false;
+        if (e.key === 'ArrowDown' || e.key === 's') input.brake = false;
+        if (e.key === 'Shift' || e.key === ' ') input.nitro = false;
+      });
+
+      function startRace() {
+        initAudio();
+        gameState = 'playing';
+        distance = 0; speedKmh = 38; maxSpeedKmh = 38; score = 0; nitro = 100;
+        elapsedTime = 0; playerX = 0; invulnTimer = 0; currentZoneIdx = 0; prevGear = 1;
+        zoneNameEl.textContent = ZONES[0].name;
+        playerGroup.position.set(0, 0, 0);
+        playerGroup.rotation.set(0, 0, 0);
+
+        trafficPool.forEach((v, i) => {
+          v.laneIdx = Math.floor(Math.random() * LANES.length);
+          v.mesh.position.set(LANES[v.laneIdx], 0, -78 - i * 40);
+          v.passedNear = false; v.whooshed = false;
+        });
+
+        startOverlay.classList.add('hidden');
+        endOverlay.classList.add('hidden');
+        showBanner('START: TB SIMATUPANG → MENTENG ATAS!', 'rgba(2, 132, 199, 0.92)');
+      }
+
+      document.getElementById('startBtn').addEventListener('click', startRace);
+      document.getElementById('restartBtn').addEventListener('click', startRace);
+
+      function finishRace() {
+        gameState = 'ended';
+        updateAllAudio(0.016, 0, false, false, false, 1, 1, false);
+        playTone(523, 0.14, 'triangle', 0.15);
+        setTimeout(() => playTone(659, 0.14, 'triangle', 0.15), 130);
+        setTimeout(() => playTone(784, 0.35, 'triangle', 0.18), 260);
+        document.getElementById('resTime').textContent = formatTime(elapsedTime);
+        document.getElementById('resSpeed').textContent = `${Math.round(maxSpeedKmh)} km/j`;
+        document.getElementById('resScore').textContent = Math.round(score);
+        endOverlay.classList.remove('hidden');
+      }
+
+      // =====================================================
+      // 10. SIKLUS SIANG (MATAHARI & PANTULAN) - SENJA - MALAM (NEON NYALA) - HUJAN (BASAH & BERKABUT)
+      // =====================================================
+      const cDay = new THREE.Color(0x7cc4fa);
+      const cSunset = new THREE.Color(0xf97316);
+      const cNight = new THREE.Color(0x070c18);
+      const cRainFog = new THREE.Color(0x526275);
+      const skyTint = new THREE.Color();
+
+      function updateWeatherAndSky(dt, now) {
+        weatherClock += dt;
+        let phase = (weatherClock % 96) / 96;
+        if (weatherMode === 1) phase = 0.15;
+        else if (weatherMode === 2) phase = 0.44;
+        else if (weatherMode === 3) phase = 0.65;
+        else if (weatherMode === 4) phase = 0.85;
+
+        let isRaining = false;
+        let tarpGlow = 1.1;
+        let neonGlow = 0.06;
+        let windowGlow = 0.08;
+        let fogDensity = 0.0024;
+        let wetFactor = 0.0;
+        let mistOpacity = 0.0;
+        let sunGlareOpacity = 0.0;
+        let sunY = 48;
+        let sunVisible = true;
+        let cloudScaleMult = 1.0;
+
+        if (phase < 0.35) {
+          // SIANG CERAH: Matahari muncul terang + Pantulan matahari di aspal & gedung kaca!
+          skyTint.copy(cDay);
+          skyDomeMat.color.setHex(0xffffff);
+          sunLight.intensity = 1.5; sunLight.color.setHex(0xfff6db);
+          rimLight.intensity = 0.85; rimLight.color.setHex(0x7dd3fc);
+          hemiLight.intensity = 0.56;
+          rimUniforms.uRimColor.value.setHex(0xbae6fd);
+          rimUniforms.uRimStrength.value = 0.44;
+          renderer.toneMappingExposure = 1.06;
+          headLightSpot.intensity = 0;
+          starMat.opacity = 0;
+          roadMat.roughness = 0.62; roadMat.metalness = 0.18; roadMat.envMapIntensity = 1.05;
+          cloudMat.color.setHex(0xffffff); cloudMat.opacity = 0.92;
+          sunCoreMat.color.setHex(0xfffff2);
+          sunHaloMat.color.setHex(0xfff3b0);
+          sunHaloMat.opacity = 0.96;
+          sunFlareMat.opacity = 0.38;
+          sunRoadGlareMat.color.setHex(0xfff4c2);
+          sunGlareOpacity = 0.48; // Pantulan matahari berkilau jelas di aspal siang!
+          sunY = 46;
+          tarpGlow = 1.25;
+          neonGlow = 0.05;
+          windowGlow = 0.08;
+          fogDensity = 0.0022;
+          weatherLabelEl.textContent = '☀️ Siang Cerah';
+
+        } else if (phase < 0.52) {
+          // SENJA JAKARTA: Matahari turun keemasan + neon gedung mulai menyala
+          const t = (phase - 0.35) / 0.17;
+          skyTint.copy(cDay).lerp(cSunset, t);
+          skyDomeMat.color.setRGB(1, 0.85 - t * 0.28, 0.75 - t * 0.42);
+          sunLight.intensity = 1.28 - t * 0.34; sunLight.color.setHex(0xfdba74);
+          rimLight.intensity = 0.92; rimLight.color.setHex(0x93c5fd);
+          hemiLight.intensity = 0.48;
+          rimUniforms.uRimColor.value.setHex(0xfde68a);
+          rimUniforms.uRimStrength.value = 0.54;
+          renderer.toneMappingExposure = 1.08;
+          headLightSpot.intensity = t * 1.6;
+          starMat.opacity = 0;
+          roadMat.roughness = 0.58; roadMat.metalness = 0.2; roadMat.envMapIntensity = 1.1;
+          cloudMat.color.setHex(0xfed7aa); cloudMat.opacity = 0.9;
+          sunCoreMat.color.setHex(0xfdba74);
+          sunHaloMat.color.setHex(0xf97316);
+          sunHaloMat.opacity = 0.92;
+          sunFlareMat.opacity = 0.34;
+          sunRoadGlareMat.color.setHex(0xfdba74);
+          sunGlareOpacity = 0.52;
+          sunY = 46 - t * 24;
+          tarpGlow = 1.42;
+          neonGlow = 0.15 + t * 1.45;
+          windowGlow = 0.15 + t * 0.85;
+          fogDensity = 0.0028;
+          weatherLabelEl.textContent = '🌇 Senja Jakarta';
+
+        } else if (phase < 0.75) {
+          // MALAM KOTA: SEMUA LAMPU NEON & JENDELA GEDUNG MENYALA TERANG!
+          const t = Math.min(1, (phase - 0.52) / 0.08);
+          skyTint.copy(cSunset).lerp(cNight, t);
+          skyDomeMat.color.setRGB(0.1, 0.14, 0.25);
+          sunLight.intensity = 0.42; sunLight.color.setHex(0xfde68a);
+          rimLight.intensity = 0.82; rimLight.color.setHex(0x38bdf8);
+          hemiLight.intensity = 0.34;
+          rimUniforms.uRimColor.value.setHex(0x38bdf8);
+          rimUniforms.uRimStrength.value = 0.6;
+          renderer.toneMappingExposure = 1.18;
+          headLightSpot.intensity = 3.2;
+          starMat.opacity = 0.92;
+          roadMat.roughness = 0.55; roadMat.metalness = 0.24; roadMat.envMapIntensity = 1.15;
+          cloudMat.color.setHex(0x1e293b); cloudMat.opacity = 0.72;
+          sunVisible = false;
+          sunGlareOpacity = 0.0;
+          tarpGlow = 0.32;
+          // Denyut neon lembut di semua gedung saat malam!
+          neonGlow = 2.15 + Math.sin(now * 0.004) * 0.25;
+          windowGlow = 1.18;
+          fogDensity = 0.0031;
+          weatherLabelEl.textContent = '🌙 Malam Neon Kota';
+
+        } else {
+          // HUJAN DERAS: JALANAN BASAH MENGKILAP + KOTA BERKABUT TEBAL + AWAN MENDUNG!
+          isRaining = true;
+          skyTint.copy(cRainFog);
+          skyDomeMat.color.setHex(0x475569);
+          sunLight.intensity = 0.55; sunLight.color.setHex(0xe2e8f0);
+          rimLight.intensity = 0.88; rimLight.color.setHex(0x7dd3fc);
+          hemiLight.intensity = 0.46;
+          rimUniforms.uRimColor.value.setHex(0xcbd5e1);
+          rimUniforms.uRimStrength.value = 0.52;
+          renderer.toneMappingExposure = 1.1;
+          headLightSpot.intensity = 2.5;
+          starMat.opacity = 0;
+          // Aspal super basah & reflektif!
+          roadMat.roughness = 0.08;
+          roadMat.metalness = 0.64;
+          roadMat.envMapIntensity = 2.45;
+          cloudMat.color.setHex(0x334155);
+          cloudMat.opacity = 0.98;
+          cloudScaleMult = 1.38;
+          sunVisible = false;
+          sunGlareOpacity = 0.0;
+          tarpGlow = 0.42;
+          neonGlow = 1.45; // Lampu neon gedung tetap menyala menembus kabut hujan!
+          windowGlow = 0.88;
+          fogDensity = 0.0086; // Kota berkabut tebal saat hujan!
+          wetFactor = 0.72;
+          mistOpacity = 0.42;
+          weatherLabelEl.textContent = '🌧️ Hujan & Berkabut';
+        }
+
+        // Terapkan lampu jendela & neon ke SEMUA gedung + Indomaret/Alfamart
+        for (const bm of buildingMaterials) bm.emissiveIntensity = windowGlow;
+        for (const nm of neonStripMaterials) nm.emissiveIntensity = neonGlow;
+        for (const sm of neonSignMaterials) sm.emissiveIntensity = neonGlow * 0.88;
+        shopMaterials.indomaret.emissiveIntensity = windowGlow * 0.65;
+        shopMaterials.alfamart.emissiveIntensity = windowGlow * 0.65;
+
+        for (const tm of tarpaulinMaterials) tm.emissiveIntensity = tarpGlow;
+
+        // Matahari & Pantulan Matahari di Aspal Siang Hari
+        sunGroup.visible = sunVisible;
+        sunGroup.position.set(22, sunY, -240);
+        sunRoadGlareMat.opacity = sunGlareOpacity;
+        sunRoadGlareMesh.visible = sunGlareOpacity > 0.01;
+        sunRoadGlareTex.offset.y -= dt * 0.18;
+
+        // Jalanan Basah & Kabut Kota Melayang saat Hujan
+        wetRoadOverlayMat.opacity = wetFactor;
+        wetRoadOverlayMesh.visible = wetFactor > 0.01;
+        mistMat.opacity = mistOpacity;
+        for (const mp of mistPlanes) {
+          mp.mesh.visible = mistOpacity > 0.01;
+          if (mp.mesh.visible) {
+            mp.mesh.position.x += mp.drift * dt;
+            if (mp.mesh.position.x > 48) mp.mesh.position.x = -48;
+            if (mp.mesh.position.x < -48) mp.mesh.position.x = 48;
+          }
+        }
+
+        scene.background.copy(skyTint);
+        scene.fog.color.copy(skyTint);
+        scene.fog.density += (fogDensity - scene.fog.density) * Math.min(1, dt * 3.5);
+
+        // Awan 3D BERGERAK jelas melintasi langit
+        const cloudWindMult = isRaining ? 2.2 : 1.0;
+        for (const c of clouds) {
+          c.group.position.x += c.speedX * cloudWindMult * dt;
+          const sc = c.baseScale * cloudScaleMult;
+          c.group.scale.set(sc, sc * 0.9, sc);
+          if (c.group.position.x > 165) c.group.position.x = -165;
+        }
+
+        // Partikel Hujan & Cipratan Air Ban
+        rainMat.opacity = isRaining ? 0.82 : 0;
+        if (isRaining) {
+          const pos = rainGeo.attributes.position.array;
+          for (let i = 0; i < rainCount; i++) {
+            pos[i * 3 + 1] -= 40 * dt;
+            pos[i * 3 + 2] += (speedKmh * 0.3 + 13) * dt;
+            if (pos[i * 3 + 1] < 0) pos[i * 3 + 1] = 24;
+            if (pos[i * 3 + 2] > 14) pos[i * 3 + 2] = -64;
+          }
+          rainGeo.attributes.position.needsUpdate = true;
+        }
+
+        const showSpray = isRaining && speedKmh > 30;
+        sprayMat.opacity = showSpray ? Math.min(0.68, (speedKmh / 160) * 0.68) : 0;
+        if (showSpray) {
+          const sp = sprayGeo.attributes.position.array;
+          for (let i = 0; i < sprayCount; i++) {
+            sp[i * 3 + 2] += (speedKmh * 0.08 + 3) * dt;
+            sp[i * 3 + 1] += (Math.random() - 0.35) * 1.4 * dt;
+            if (sp[i * 3 + 2] > 3.5 || sp[i * 3 + 1] < 0.05) {
+              sp[i * 3] = (Math.random() - 0.5) * 0.36;
+              sp[i * 3 + 1] = 0.1 + Math.random() * 0.25;
+              sp[i * 3 + 2] = 0.95 + Math.random() * 0.35;
+            }
+          }
+          sprayGeo.attributes.position.needsUpdate = true;
+        }
+
+        return isRaining;
+      }
+
+      // =====================================================
+      // 11. GAME LOOP UTAMA
+      // =====================================================
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const isRaining = updateWeatherAndSky(dt, now);
+
+        const windAmp = isRaining ? 0.095 : 0.045;
+        for (const st of swayingTrees) {
+          st.crown.rotation.z = Math.sin(now * 0.0022 + st.phase) * windAmp;
+          st.crown.rotation.x = Math.cos(now * 0.0017 + st.phase) * (windAmp * 0.55);
+        }
+
+        if (gameState === 'playing') {
+          elapsedTime += dt;
+          if (invulnTimer > 0) invulnTimer -= dt;
+
+          const spec = BIKES[selectedBikeType];
+          const usingNitro = input.nitro && nitro > 2 && speedKmh > 40;
+          const targetTop = usingNitro ? spec.topNitro : spec.topNormal;
+
+          if (input.gas || usingNitro) {
+            speedKmh += (usingNitro ? spec.accel * 1.78 : spec.accel) * dt;
+          } else if (input.brake) {
+            speedKmh -= 108 * dt;
+          } else {
+            speedKmh += (speedKmh < 56 ? 20 : -14) * dt;
+          }
+          speedKmh = Math.max(0, Math.min(targetTop, speedKmh));
+          if (speedKmh > maxSpeedKmh) maxSpeedKmh = speedKmh;
+
+          if (usingNitro) nitro = Math.max(0, nitro - 27 * dt);
+          else nitro = Math.min(100, nitro + 7.5 * dt);
+
+          nitroFlame.visible = usingNitro;
+          if (usingNitro) nitroFlame.scale.set(1, 0.8 + Math.random() * 0.65, 1);
+
+          brakeLightMat.color.setHex(input.brake ? 0xff4444 : 0x991b1b);
+
+          let steer = 0;
+          if (input.left) steer -= 1;
+          if (input.right) steer += 1;
+          if (tiltEnabled && steer === 0) steer = input.tiltX;
+
+          const steerFactor = Math.min(1, speedKmh / 42);
+          playerX += steer * spec.handling * steerFactor * dt;
+          playerX = Math.max(-ROAD_WIDTH / 2 + 1.1, Math.min(ROAD_WIDTH / 2 - 1.1, playerX));
+
+          playerGroup.position.x = playerX;
+          const targetLean = -steer * 0.36 * steerFactor;
+          bikeContainer.rotation.z += (targetLean - bikeContainer.rotation.z) * 10 * dt;
+          const targetPitch = usingNitro ? 0.11 : (input.brake ? -0.06 : 0);
+          bikeContainer.rotation.x += (targetPitch - bikeContainer.rotation.x) * 8 * dt;
+          playerShadow.position.x = -bikeContainer.rotation.z * 0.45;
+
+          if (riderTorsoGroup) {
+            const baseTuck = selectedBikeType === 'sport' ? 0.34 : 0.16;
+            const speedTuck = (speedKmh / spec.topNitro) * 0.32 + (usingNitro ? 0.12 : 0);
+            riderTorsoGroup.rotation.x += ((baseTuck + speedTuck) - riderTorsoGroup.rotation.x) * 8 * dt;
+            riderTorsoGroup.rotation.z += ((-steer * 0.18) - riderTorsoGroup.rotation.z) * 8 * dt;
+          }
+
+          const speedMs = speedKmh / 3.6;
+          rearWheel.rotation.x -= speedMs * dt * 2.5;
+          frontWheel.rotation.x -= speedMs * dt * 2.5;
+
+          const dz = speedMs * dt;
+          distance += dz;
+          score += dz * 0.65;
+          roadTex.offset.y += dz * 0.048;
+          curbTex.offset.y += dz * 0.128;
+          wetPuddleTex.offset.y += dz * 0.036;
+          sunRoadGlareTex.offset.y += dz * 0.012;
+
+          for (const p of pillars) { p.position.z += dz; if (p.position.z > 32) p.position.z -= 496; }
+          for (const l of streetLights) { l.position.z += dz; if (l.position.z > 32) l.position.z -= 496; }
+          for (const b of buildings) { b.position.z += dz; if (b.position.z > 42) b.position.z -= 480; }
+          for (const bb of billboards) { bb.position.z += dz; if (bb.position.z > 32) bb.position.z -= 456; }
+
+          for (const ft of flyoverTraffic) {
+            ft.mesh.position.z += (dz - ft.speed * dt);
+            if (ft.mesh.position.z > 44) ft.mesh.position.z -= 460;
+            if (ft.mesh.position.z < -420) ft.mesh.position.z += 460;
+          }
+
+          for (const lm of landmarks) {
+            lm.mesh.position.z = -(lm.worldDist - distance);
+            lm.mesh.visible = lm.mesh.position.z > -400 && lm.mesh.position.z < 55;
+          }
+
+          for (const v of trafficPool) {
+            const relSpeedMs = (speedKmh - v.speedKmh) / 3.6;
+            v.mesh.position.z += relSpeedMs * dt;
+
+            const vRot = (v.speedKmh / 3.6) * dt * 2.2;
+            for (const wh of v.wheels) wh.rotation.x -= vRot;
+
+            const dx = Math.abs(v.mesh.position.x - playerX);
+            const dzCar = Math.abs(v.mesh.position.z);
+            const hitX = (v.w * 0.5) + 0.4;
+            const hitZ = (v.l * 0.5) + 0.88;
+
+            if (!v.whooshed && v.mesh.position.z > -1.2 && v.mesh.position.z < 2.2 && dx < hitX + 3.4 && speedKmh > 80) {
+              v.whooshed = true;
+              playPassWhoosh(Math.min(1, (speedKmh - 70) / 140));
+            }
+
+            if (dx < hitX && dzCar < hitZ && invulnTimer <= 0) {
+              playCrashSound();
+              speedKmh = Math.max(24, speedKmh * 0.3);
+              score = Math.max(0, score - 200);
+              invulnTimer = 1.4;
+              showBanner('AWAS TABRAKAN! KECEPATAN TURUN', 'rgba(220, 38, 38, 0.92)');
+            } else if (!v.passedNear && v.mesh.position.z > 0.5 && v.mesh.position.z < 4.5 && dx < hitX + 1.38 && speedKmh > 92) {
+              v.passedNear = true;
+              score += 250;
+              nitro = Math.min(100, nitro + 18);
+              playNearMissSound();
+              showBanner('SALIP TIPIS! +250 & NOS+', 'rgba(16, 185, 129, 0.92)');
+            }
+
+            if (v.mesh.position.z > 28) {
+              v.laneIdx = Math.floor(Math.random() * LANES.length);
+              v.mesh.position.set(LANES[v.laneIdx], 0, -300 - Math.random() * 145);
+              v.passedNear = false; v.whooshed = false;
+            } else if (v.mesh.position.z < -460) {
+              v.mesh.position.z = -185 - Math.random() * 85;
+            }
+          }
+
+          for (let i = ZONES.length - 1; i >= 0; i--) {
+            if (distance >= ZONES[i].dist) {
+              if (i !== currentZoneIdx) {
+                currentZoneIdx = i;
+                zoneNameEl.textContent = ZONES[i].name;
+                showBanner(`MEMASUKI: ${ZONES[i].name}`, 'rgba(37, 99, 235, 0.92)');
+              }
+              break;
+            }
+          }
+
+          if (distance >= RACE_LENGTH) {
+            distance = RACE_LENGTH;
+            finishRace();
+          }
+
+          const shake = speedKmh > 140 ? ((speedKmh - 140) / 110) * 0.042 : 0;
+          const camZ = camModeFar ? 8.4 : 6.0;
+          const camY = camModeFar ? 3.7 : 2.75;
+          camera.position.x += (playerX * 0.72 + (Math.random() - 0.5) * shake - camera.position.x) * 7.5 * dt;
+          camera.position.y += (camY + (Math.random() - 0.5) * shake - camera.position.y) * 6.5 * dt;
+          camera.position.z += (camZ - camera.position.z) * 6 * dt;
+          camera.lookAt(playerX * 0.45, 1.4, -20);
+
+          // Pantulan matahari di jalan sedikit bergeser mengikuti perspektif kamera
+          sunRoadGlareMesh.position.x = 2.2 + playerX * 0.25;
+
+          const targetFov = usingNitro ? 78 : 62 + (speedKmh / 248) * 7.5;
+          camera.fov += (targetFov - camera.fov) * 6 * dt;
+          camera.updateProjectionMatrix();
+
+          fxOverlayEl.style.opacity = usingNitro ? '0.92' : (speedKmh > 165 ? '0.48' : '0');
+
+          const gearNum = selectedBikeType === 'matic' ? 1 : Math.min(6, Math.max(1, Math.ceil(speedKmh / 38)));
+          gearBadgeEl.textContent = selectedBikeType === 'matic' ? 'CVT' : `G${gearNum}`;
+          const rpmPct = selectedBikeType === 'matic'
+            ? Math.min(100, (speedKmh / spec.topNitro) * 100)
+            : Math.min(100, 22 + ((speedKmh % 38) / 38) * 78);
+          rpmBarEl.style.width = `${rpmPct}%`;
+
+          const progressPct = Math.min(1, distance / RACE_LENGTH);
+          updateAllAudio(dt, speedKmh, input.gas, usingNitro, isRaining, gearNum, progressPct, true);
+
+          speedValEl.textContent = Math.round(speedKmh);
+          nitroBarEl.style.width = `${nitro}%`;
+          scoreValEl.textContent = Math.round(score);
+          timeValEl.textContent = formatTime(elapsedTime);
+          distLabelEl.textContent = `${Math.round(distance)} m / ${RACE_LENGTH} m`;
+          progressBarEl.style.width = `${progressPct * 100}%`;
+
+          if (bannerTimer > 0) {
+            bannerTimer -= dt;
+            if (bannerTimer <= 0) midBannerEl.style.opacity = '0';
+          }
+        } else {
+          const t = now * 0.00055;
+          camera.position.set(Math.sin(t) * 3.8, 2.25, Math.cos(t) * 4.6 + 0.4);
+          camera.lookAt(0, 1.05, 0);
+          fxOverlayEl.style.opacity = '0';
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      requestAnimationFrame(animate);
+    }
+  </script>
+</body>
+</html>
